@@ -1,0 +1,26 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.xdv
+
+# Working & preview directories
+scratch/
+preview/
+
+# OS & environment files
+.DS_Store
+Thumbs.db
+.env
+*.bak

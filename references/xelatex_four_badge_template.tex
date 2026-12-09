@@ -1,0 +1,304 @@
+% !TEX program = xelatex
+% ==============================================================================
+% 学术与课程汇报四徽标深度批注版讲稿 XeLaTeX 模板（academic-presentation-script）
+% 特点：A4 版心 18.60 x 26.94 cm | 一图一精讲页（图 k = 第 k+1 页）
+%       左栏 9.95 cm（去防御口播 + 琥珀【读图：变化趋势/最值特值/反常机理】）
+%       右栏 7.70 cm（青【术语+为何用】 + 靛【界值】 + 红【易问】）
+% ==============================================================================
+\documentclass[10.5pt,a4paper,UTF8]{ctexart}
+
+\usepackage[a4paper,left=1.20cm,right=1.20cm,top=1.38cm,bottom=1.38cm,headheight=13pt,headsep=5pt,footskip=16pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Times New Roman}
+\setmonofont[Scale=0.84]{Consolas}
+\setCJKmainfont[AutoFakeBold=2.2]{SimSun}
+\setCJKsansfont{SimHei}
+\xeCJKsetcharclass{"2460}{"2473}{1} % 确保 ①-⑳ 走中文字体不缺字
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% TODO: 替换为实际矢量图目录（使用正斜杠且以斜杠结尾）
+\graphicspath{{./figures/}}
+
+\definecolor{Navy}{HTML}{1B365D}
+\definecolor{Teal}{HTML}{146C78}
+\definecolor{Indigo}{HTML}{3B4990}
+\definecolor{Amber}{HTML}{9A5812}
+\definecolor{Crimson}{HTML}{A62639}
+\definecolor{NoteBg}{HTML}{F6F8FB}
+\definecolor{BannerBg}{HTML}{EDF3F9}
+\definecolor{RuleGray}{HTML}{D4DCE6}
+\definecolor{Muted}{HTML}{56626E}
+\definecolor{LegendBg}{HTML}{F8FAFC}
+
+\linespread{1.24}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.2pt}
+\clubpenalty=10000
+\widowpenalty=10000
+
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{2.5pt}%
+  \setlength{\belowdisplayskip}{2.5pt}%
+  \setlength{\abovedisplayshortskip}{2pt}%
+  \setlength{\belowdisplayshortskip}{2pt}%
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{8.0pt}{10pt}\selectfont\color{Muted} <汇报主标题> · 四徽标深度批注版（图 $k$ = 第 $k+1$ 页）}
+\fancyhead[R]{\fontsize{8.0pt}{10pt}\selectfont\color{Muted} <汇报人 / 团队>｜<评审 / 汇报场景>}
+\fancyfoot[C]{\fontsize{8.0pt}{10pt}\selectfont\color{Muted} 第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGray}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- 幕横幅（必须置于首单元 minipage 内防页底孤立） ----------
+\newcommand{\actbar}[3]{%
+  \begin{tcolorbox}[
+    enhanced,
+    colback=Navy,
+    colframe=Navy,
+    boxrule=0pt,
+    arc=2pt,
+    left=8pt,right=8pt,top=3.8pt,bottom=3.8pt,
+    before skip=0pt,after skip=3pt
+  ]
+    {\heiti\bfseries\fontsize{10.1pt}{12.2pt}\selectfont\color{white}#1}%
+    \hfill
+    {\fontsize{8.1pt}{10.2pt}\selectfont\color{BannerBg}#2\ \textbar\ 对应报告 #3}%
+  \end{tcolorbox}%
+}
+
+% ---------- 小节标题条 ----------
+\newcommand{\subbar}[2]{%
+  \noindent{\color{Teal}\rule[-1.4pt]{2.5pt}{9.0pt}}\hspace{4.8pt}%
+  {\heiti\bfseries\fontsize{9.4pt}{11.5pt}\selectfont\color{Navy}#1}%
+  \hfill{\fontsize{7.9pt}{10pt}\selectfont\color{Muted}#2}%
+  \par\vspace{1.8pt}%
+}
+
+% ---------- 嵌入式矢量图块（紧贴下方口播与四徽标盒） ----------
+\newcommand{\figblock}[4]{%
+  \begin{center}
+    \vspace{-4pt}%
+    \includegraphics[width=#3,height=#4,keepaspectratio]{#1}\par
+    \vspace{1pt}%
+    {\fontsize{8.0pt}{10pt}\selectfont\color{Muted}#2}%
+    \vspace{-4pt}%
+  \end{center}%
+}
+
+% ---------- 核心双栏对齐盒：左 9.95cm（口播+读图），右 ~7.70cm（术语+界值+易问） ----------
+\newtcolorbox{speakpair}[1][]{%
+  enhanced,
+  bicolor,
+  sidebyside,
+  sidebyside align=top,
+  sidebyside gap=4.5mm,
+  lefthand width=9.95cm,
+  colback=white,
+  colbacklower=NoteBg,
+  colframe=RuleGray,
+  boxrule=0.45pt,
+  leftrule=2.2pt,
+  borderline west={2.2pt}{0pt}{Navy},
+  segmentation style={solid, color=RuleGray, line width=0.5pt},
+  arc=2pt,
+  boxsep=0pt,
+  left=5.8pt,right=5.5pt,top=4.2pt,bottom=4.2pt,
+  before skip=2.2pt,after skip=0pt,
+  fontupper=\fontsize{9.25pt}{13.1pt}\selectfont\setlength{\parindent}{0pt}\setlength{\parskip}{2.2pt}\sloppy,
+  fontlower=\fontsize{7.85pt}{10.85pt}\selectfont\setlength{\parindent}{0pt}\setlength{\parskip}{1.4pt}\sloppy,
+  #1
+}
+
+% ---------- 四徽标宏定义 ----------
+% 1) 左栏底部琥珀标：读图（变化趋势 / 最值·特值 / 反常·机理）
+\newcommand{\readfig}[3]{%
+  \par\vspace{2.8pt}%
+  {\color{Amber!55!RuleGray}\hrule height 0.5pt}\vspace{2.6pt}%
+  \begingroup\fontsize{8.0pt}{11.1pt}\selectfont\sloppy
+  \par\noindent{\setlength{\fboxsep}{1.2pt}\colorbox{Amber}{\color{white}\heiti\bfseries\fontsize{6.8pt}{6.8pt}\selectfont 读图}}%
+  \hspace{2.6pt}{\heiti\bfseries\color{Amber}变化趋势：}#1%
+  \par\vspace{1.2pt}\noindent{\heiti\bfseries\color{Amber}最值·特值：}#2%
+  \par\vspace{1.2pt}\noindent{\heiti\bfseries\color{Amber}反常·机理：}#3%
+  \par\endgroup%
+}
+
+% 2) 右栏青标：术语（#1名称, #2概念定义, #3为何此处使用与不用后果）
+\newcommand{\term}[3]{%
+  \par\noindent{\setlength{\fboxsep}{1.2pt}\colorbox{Teal}{\color{white}\heiti\bfseries\fontsize{6.8pt}{6.8pt}\selectfont 术语}}%
+  \hspace{2.6pt}{\heiti\bfseries\color{Teal}#1}：#2{\heiti\bfseries\color{Teal}【为何用】}#3\par\vspace{1.7pt}%
+}
+
+% 3) 右栏靛标：界值（#1边界/切点名, #2精确取值与推导/设定依据）
+\newcommand{\bound}[2]{%
+  \par\noindent{\setlength{\fboxsep}{1.2pt}\colorbox{Indigo}{\color{white}\heiti\bfseries\fontsize{6.8pt}{6.8pt}\selectfont 界值}}%
+  \hspace{2.6pt}{\heiti\bfseries\color{Indigo}#1}：#2\par\vspace{1.7pt}%
+}
+
+% 4) 右栏红标：易问（#1老师高频追问, #2 1-2句直答）
+\newcommand{\ask}[2]{%
+  \par\noindent{\setlength{\fboxsep}{1.2pt}\colorbox{Crimson}{\color{white}\heiti\bfseries\fontsize{6.8pt}{6.8pt}\selectfont 易问}}%
+  \hspace{2.6pt}{\heiti\bfseries\color{Crimson}#1}\par\vspace{0.5pt}%
+  \noindent{\heiti\bfseries\color{Navy}答：}#2\par\vspace{1.9pt}%
+}
+
+% 口播高亮宏
+\newcommand{\num}[1]{\textbf{\color{Navy}#1}}
+\newcommand{\key}[1]{\textbf{\color{Crimson}#1}}
+\newcommand{\pitem}[1]{\par\noindent{\color{Teal}\textbf{$\blacktriangleright$}}\hspace{2.2pt}\textbf{#1}：}
+
+\begin{document}
+
+% ==================== Page 01: 封面题头 + 四徽标导读 + 全场主线 + 节奏总览 + 第一幕 ====================
+\begin{tcolorbox}[
+  enhanced,
+  colback=BannerBg,
+  colframe=Navy,
+  boxrule=0.6pt,
+  toprule=2.4pt,
+  arc=2pt,
+  left=9pt,right=9pt,top=4.2pt,bottom=4.2pt,
+  before skip=0pt,after skip=3pt
+]
+  \begin{center}
+    {\heiti\bfseries\fontsize{13.8pt}{16.8pt}\selectfont\color{Navy} <课程/项目>汇报讲稿（四徽标深度批注版）\par}
+    \vspace{1pt}
+    {\heiti\fontsize{10.1pt}{12.5pt}\selectfont <报告完整副标题>\par}
+    \vspace{2pt}
+    {\fontsize{8.2pt}{10.5pt}\selectfont\color{Muted}
+      汇报人：<汇报人 / 团队>\quad 汇报场景：<技术评审 / 商业汇报 / 学术答辩>\quad 配套报告：<M> 页（正文标号 — 2 — 至 — <M> —）\par}
+  \end{center}
+\end{tcolorbox}
+
+\begin{tcolorbox}[
+  enhanced,
+  colback=LegendBg,
+  colframe=RuleGray,
+  boxrule=0.4pt,
+  arc=1.5pt,
+  left=6pt,right=6pt,top=2.5pt,bottom=2.5pt,
+  before skip=0pt,after skip=3pt
+]
+  \fontsize{7.9pt}{10.5pt}\selectfont
+  \textbf{\color{Navy}四徽标导读：}每幅原图占 1 独立精讲页（\textbf{图 $k$ 恒在讲稿第 $k+1$ 页}）。左栏为精炼口播（\num{蓝粗体}必报数据，\key{红粗体}抓手）及紧贴下方 %
+  {\setlength{\fboxsep}{1.0pt}\colorbox{Amber}{\color{white}\heiti\bfseries\fontsize{6.6pt}{6.6pt}\selectfont 读图}}（趋势 / 最值特值 / 反常）；右栏平齐批注 %
+  {\setlength{\fboxsep}{1.0pt}\colorbox{Teal}{\color{white}\heiti\bfseries\fontsize{6.6pt}{6.6pt}\selectfont 术语}}（概念 + 为何此处用）、%
+  {\setlength{\fboxsep}{1.0pt}\colorbox{Indigo}{\color{white}\heiti\bfseries\fontsize{6.6pt}{6.6pt}\selectfont 界值}}（全部边界/分隔点取值依据）与 %
+  {\setlength{\fboxsep}{1.0pt}\colorbox{Crimson}{\color{white}\heiti\bfseries\fontsize{6.6pt}{6.6pt}\selectfont 易问}}（导师高频追问直答）。
+\end{tcolorbox}
+
+\begin{speakpair}[top=3.5pt,bottom=3.5pt,after skip=3pt]
+  {\heiti\bfseries\color{Navy}【全场主线】} <用 2–3 句点明整篇报告的统一科学/方法主线，串联前半部分理论/模拟与后半部分实证/应用。>
+\tcblower
+  \term{<核心方法术语>}{<简明定义>。}{<说明为何选它作为全文核心抓手>。}
+  \ask{一句话概括全篇核心结论？}{<1–2 句凝练直答>。}
+\end{speakpair}
+
+% 幕次节奏与页码总览表
+{\fontsize{7.85pt}{10.2pt}\selectfont\renewcommand{\arraystretch}{1.04}
+\begin{tabularx}{\linewidth}{@{}c l c c l X@{}}
+  \toprule
+  \textbf{幕次} & \textbf{汇报主题} & \textbf{时长} & \textbf{讲稿页} & \textbf{报告页与图表} & \textbf{本幕核心落点} \\
+  \midrule
+  第一幕 & 主线、公式与数据概况 & 1'00'' & P.01 & P.02–04（表 1） & <核心要点> \\
+  第二幕 & <模块主题> & 2'00'' & P.02–.. & P.xx–xx（图 1–..） & <核心要点> \\
+  \bottomrule
+\end{tabularx}}
+\vspace{3pt}
+
+\noindent\begin{minipage}{\linewidth}
+  \actbar{第一幕｜主线、方法公式与数据概况}{约 1'00''}{P.02–04（表 1）}
+  % TODO: 放精简数据总览三线表 + 核心公式 + 第一幕 speakpair（含术语+为何用、界值、易问）
+  \begin{speakpair}[top=3.5pt,bottom=3.5pt]
+    <第一幕口播正文与核心公式。>
+  \tcblower
+    \term{<术语>}{<定义>。}{<为何此处使用>。}
+    \bound{<划分/对齐切点>}{<精确数值与依据>。}
+    \ask{<数据预处理高频问题>}{<直答>。}
+  \end{speakpair}
+\end{minipage}
+
+\newpage
+% ==================== Page k+1: 标准单图精讲页模板（图 k 恒在第 k+1 页） ====================
+\noindent\begin{minipage}{\linewidth}
+  \actbar{第二幕｜<幕主题>}{约 2'00''}{P.xx–xx（图 1–.., 表 x）}
+  \subbar{2.1 <小节标题>}{对应报告 P.xx（图 1）}
+  % 高度建议按 inspect 输出的 ar=H/W 控制：宽图 6.4–7.5cm，中等图 8.0–10.5cm，高竖图 11.5–12.8cm
+  \figblock{fig01_example.pdf}{图 1\quad <简明图题>}{18.0cm}{9.5cm}
+  % 若本页配精简核心数据表，置于此处并适当收紧图片高度 1.0–1.8cm
+  \begin{speakpair}
+    \pitem{<结论抓手 1>}<口播说明，含 \num{核心数字} 与 \key{关键机理}。>
+    \pitem{<结论抓手 2>}<口播说明。>
+    \readfig{<整图曲线/热图/散点整体变化趋势>。}{<全局最值、拐点、关键特值与基准落差>。}{<尖峰、倒挂、非对称反转、双指标背离等反常现象及统计/物理机理>。}
+  \tcblower
+    \term{<专业术语 1>}{<概念定义>。}{<为何此处使用及不用会出现什么问题>。}
+    \bound{<临界值 / 分箱切点 / 超参边界>}{<精确数值、公式推导或实验设定依据>。}
+    \ask{<导师或评委最容易追问的深层问题>}{<1–2 句直击机理的回答>。}
+  \end{speakpair}
+\end{minipage}
+
+\newpage
+% ==================== Final Page: 总结收束 + 5分钟限时速讲表 + 30秒核心数字与界值速查卡 ====================
+\noindent\begin{minipage}{\linewidth}
+  \actbar{终幕｜总结收束与 5 分钟限时速讲路线}{约 0'35''}{P.xx + 限时备忘}
+  \begin{speakpair}
+    {\heiti\bfseries\color{Navy}核心结论收束：}
+    \par\noindent\textbf{① <论点一>：}<精炼数据与结论。>
+    \par\noindent\textbf{② <论点二>：}<精炼数据与结论。>
+  \tcblower
+    \ask{10 秒收尾升华怎么讲？}{<高屋建瓴的一句话升华>。}
+    \ask{方法局限与下一步改进方向？}{<直击局限与具体可落地改进方向>。}
+  \end{speakpair}
+\end{minipage}
+
+\vspace{4pt}
+\subbar{附表｜5 分钟限时速讲路线（压缩至 5–7 组核心图表）}{课堂超时应急版}
+
+{\fontsize{8.35pt}{11.4pt}\selectfont\renewcommand{\arraystretch}{1.20}
+\begin{tabularx}{\linewidth}{@{}c l l X@{}}
+  \toprule
+  \textbf{序} & \textbf{报告页码} & \textbf{展示图表} & \textbf{35–40 秒浓缩口播要点} \\
+  \midrule
+  1 & P.02, P.05 & 表 1 + 图 1 & <35 秒浓缩要点> \\
+  \bottomrule
+\end{tabularx}}
+
+\vspace{5pt}
+\begin{tcolorbox}[
+  enhanced,
+  colback=NoteBg,
+  colframe=Indigo,
+  boxrule=0.5pt,
+  leftrule=2.5pt,
+  arc=2pt,
+  left=8pt,right=8pt,top=4.5pt,bottom=4.5pt
+]
+  {\heiti\bfseries\fontsize{9.0pt}{11.5pt}\selectfont\color{Indigo}上台前 30 秒核心数字与全部临界界值速查卡}\par
+  \vspace{2pt}
+  {\fontsize{8.25pt}{11.8pt}\selectfont
+    \textbf{全局数据：}<样本规模、特征数、对齐切点>。\par
+    \textbf{关键界值：}<全部显著阈值、区间端点、超参边界与最优结果汇总>。
+  }
+\end{tcolorbox}
+
+\end{document}
+
+% ==============================================================================
+% 【附录：正式实验报告框外补页码无损片段】
+% 若原正式报告采用 \AddToShipoutPictureBG 闭合黑框且无页码，仅需在
+% \ifreportframe 的 tikzpicture 末尾加入以下单行（不改 geometry，零分页扰动，
+% 且用纯几何 \rule 彻底免疫 listings 跨页 shipout 临时关闭 xeCJK 导致破折号丢失）：
+%
+% \node[anchor=center,inner sep=0pt] at (10.48cm,1.50cm)
+%   {{\normalfont\rmfamily\fontsize{9.5pt}{11pt}\selectfont
+%     \rule[2.85pt]{9.5pt}{0.48pt}\hspace{0.25em}\the\numexpr\value{page}+1\relax\hspace{0.25em}\rule[2.85pt]{9.5pt}{0.48pt}}};
+% ==============================================================================
