@@ -6,18 +6,22 @@
 # ]
 # ///
 """
-学术与课程汇报四徽标双栏讲稿 PDF 工程辅助 CLI 工具（academic-presentation-script）。
+学术与商业汇报四徽标双栏讲稿 PDF 工程辅助 CLI 工具 v2.0（academic-presentation-script）。
 
-子命令：
-  1. inspect  : 扫描正式报告 PDF 与矢量图目录，精确提取全部图/表页码、底部印码与图片宽高比；
-  2. sanitize : 清洗 XeLaTeX 讲稿源码中的反引号、非注释行裸 % 与裸 Unicode 数学符，校验括号与环境闭合；
-  3. compile  : 在隔离 scratch 目录执行两遍 xelatex 编译、占用锁安全落盘、渲染逐页 PNG 与计算填充率；
-  4. audit    : 核验讲稿 PDF 的四徽标完整度、零缺字、填充率底边距、禁用防御词及与原报告 1:1 页码对齐。
+六大子命令：
+  1. themes          : 列出全部 5 套内置高颜值版式主题（bento/editorial/swiss/morandi/classic），或一键初始化 .tex 骨架；
+  2. extract-figures : 从独立 PDF 报告无损裁切全部矢量/位图原图（兼容 smask 透明遮罩、多图同页与 pdftocairo 子集字体净化）；
+  3. inspect         : 扫描正式报告 PDF 与图表目录，提取图/表物理页码、印码偏移（printed_page_offset）与推荐图高；
+  4. sanitize        : 清洗 .tex 中的反引号、正文裸 %（保护真实行内注释）与裸 Unicode 数学符，校验括号与环境闭合；
+  5. compile         : 自动挂载系统静态思源黑体到隔离 scratch/fonts/，两遍 xelatex 编译、锁文件降级落盘与逐页渲染测绘；
+  6. audit           : 核验五套主题四徽标完整度、零缺字、填充率底边距、禁用防御词及与原报告 1:1 页码对齐。
 """
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -28,6 +32,45 @@ from typing import Any
 import fitz
 
 PT_PER_CM = 28.3464567
+SKILL_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+THEME_REGISTRY: dict[str, dict[str, str]] = {
+    "bento": {
+        "name": "现代思源 Bento 卡片风（推荐默认）",
+        "template": "references/themes/theme_bento.tex",
+        "fonts": "思源黑体静态 OTF（Regular/Medium/Bold，自动回退雅黑）+ Segoe UI + Consolas",
+        "highlights": "深石板蓝 Hero + 四格 KPI 带 + 满宽 FIG 悬浮图框 + 右栏三色独立呼吸微卡 + 2x2 速查仪表盘",
+        "best_for": "机器学习、数据科学、工程技术评审、商业汇报与平板/屏幕提词",
+    },
+    "editorial": {
+        "name": "学术顶刊典藏宋黑衬线风",
+        "template": "references/themes/theme_editorial.tex",
+        "fonts": "SimSun 正文（零伪粗体）+ 静态思源黑体 Bold 标题 + 楷体追问 + Palatino 衬线西文",
+        "highlights": "勃艮第红粗顶线 + 开放式无外框杂志双栏（中缝细竖线）+ 双节分裂胶囊 + 暖沙读图带",
+        "best_for": "硕博学位论文答辩、学术期刊组会、数学建模竞赛正式纸质答辩稿",
+    },
+    "swiss": {
+        "name": "瑞士网格时间轴咨询风",
+        "template": "references/themes/theme_swiss.tex",
+        "fonts": "Microsoft YaHei（Regular/Bold，自动回退思源黑体）+ Calibri + Consolas",
+        "highlights": "森林墨绿暖金高定配色 + 页眉五幕实时进度指示格 + 左栏纵向时间轴导轨 + 2x2 决策仪表盘",
+        "best_for": "限时竞赛路演、麦肯锡/BCG 风格高管决策汇报、脱稿快节奏速讲",
+    },
+    "morandi": {
+        "name": "莫兰迪一体画布护眼风",
+        "template": "references/themes/theme_morandi.tex",
+        "fonts": "等线 DengXian（Regular/Bold，自动回退思源黑体）+ Georgia 人文衬线",
+        "highlights": "低饱和莫兰迪学术色盘 + 图—表—稿一体式复合大画布卡 + 独立「评委追问模拟舱」气泡",
+        "best_for": "20 页以上长篇课程报告、开题与中期答辩（长时间盯稿极度护眼）",
+    },
+    "classic": {
+        "name": "经典康奈尔紧凑双栏风",
+        "template": "references/xelatex_four_badge_template.tex",
+        "fonts": "SimSun + SimHei + Times New Roman + Consolas",
+        "highlights": "传统高密度单盒双栏 + 附原报告纯几何 \\rule 无损框外补页码片段",
+        "best_for": "极简兼容环境、传统课程实验报告与需要原报告无损补页码的场景",
+    },
+}
 
 PROSE_REF_KEYWORDS = (
     "所示",
@@ -73,8 +116,91 @@ def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def _find_pdftocairo() -> str | None:
+    found = shutil.which("pdftocairo")
+    if found:
+        return found
+    candidates = [
+        pathlib.Path(r"C:\Program Files\MiKTeX\miktex\bin\x64\pdftocairo.exe"),
+        pathlib.Path(r"C:\Program Files (x86)\MiKTeX\miktex\bin\pdftocairo.exe"),
+        pathlib.Path.home() / r"AppData\Local\Programs\MiKTeX\miktex\bin\x64\pdftocairo.exe",
+        pathlib.Path("/usr/bin/pdftocairo"),
+        pathlib.Path("/usr/local/bin/pdftocairo"),
+        pathlib.Path("/opt/homebrew/bin/pdftocairo"),
+    ]
+    for cand in candidates:
+        if cand.exists():
+            return str(cand)
+    return None
+
+
+def _stage_static_cjk_fonts(scratch_dir: pathlib.Path) -> list[str]:
+    """在系统标准字体目录中查找静态思源黑体 OTF，并隔离挂载到 scratch/fonts/ 以规避 VF 可变字体的极细轴问题。"""
+    search_dirs: list[pathlib.Path] = []
+    windir = os.environ.get("WINDIR")
+    if windir:
+        search_dirs.append(pathlib.Path(windir) / "Fonts")
+    localappdata = os.environ.get("LOCALAPPDATA")
+    if localappdata:
+        search_dirs.append(pathlib.Path(localappdata) / "Microsoft" / "Windows" / "Fonts")
+    search_dirs.extend(
+        [
+            pathlib.Path.home() / "Library" / "Fonts",
+            pathlib.Path("/Library/Fonts"),
+            pathlib.Path("/usr/share/fonts/opentype/noto"),
+            pathlib.Path("/usr/share/fonts/noto-cjk"),
+            pathlib.Path("/usr/share/fonts"),
+        ]
+    )
+
+    mapping = {
+        "NotoSansSC-Regular.otf": [
+            "Noto Sans SC (TrueType).otf",
+            "NotoSansSC-Regular.otf",
+            "NotoSansCJKsc-Regular.otf",
+            "SourceHanSansCN-Regular.otf",
+        ],
+        "NotoSansSC-Medium.otf": [
+            "Noto Sans SC Medium (TrueType).otf",
+            "NotoSansSC-Medium.otf",
+            "NotoSansCJKsc-Medium.otf",
+            "SourceHanSansCN-Medium.otf",
+        ],
+        "NotoSansSC-Bold.otf": [
+            "Noto Sans SC Bold (TrueType).otf",
+            "NotoSansSC-Bold.otf",
+            "NotoSansCJKsc-Bold.otf",
+            "SourceHanSansCN-Bold.otf",
+        ],
+    }
+
+    staged: list[str] = []
+    dst_dir = scratch_dir / "fonts"
+    for target_name, candidates in mapping.items():
+        dst_file = dst_dir / target_name
+        if dst_file.exists():
+            staged.append(target_name)
+            continue
+        found_src: pathlib.Path | None = None
+        for d in search_dirs:
+            if not d.exists():
+                continue
+            for cname in candidates:
+                p = d / cname
+                if p.exists():
+                    found_src = p
+                    break
+            if found_src is not None:
+                break
+        if found_src is not None:
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(found_src, dst_file)
+            staged.append(target_name)
+    return staged
+
+
 def extract_report_map(report_pdf: pathlib.Path) -> dict[str, Any]:
-    """精准提取正式报告 PDF 的每页印码、图题页码（figure_pages）与表题页码（table_pages）。"""
+    """精准提取正式报告 PDF 的每页印码、印码偏移量、图题页码（figure_pages）与表题页码（table_pages）。"""
     if not report_pdf.exists():
         raise FileNotFoundError(f"报告文件不存在: {report_pdf}")
 
@@ -82,6 +208,7 @@ def extract_report_map(report_pdf: pathlib.Path) -> dict[str, Any]:
     figure_pages: dict[int, int] = {}
     table_pages: dict[int, int] = {}
     pages_summary: list[dict[str, Any]] = []
+    offset_votes: Counter[int] = Counter()
 
     for pno, page in enumerate(doc, start=1):
         H = page.rect.height
@@ -97,15 +224,20 @@ def extract_report_map(report_pdf: pathlib.Path) -> dict[str, Any]:
             if not raw:
                 continue
             if b[1] > H - 72:
-                footer_texts.append(re.sub(r"\s+", " ", raw))
+                ft = re.sub(r"\s+", " ", raw)
+                footer_texts.append(ft)
+                m_pg = re.match(r"^[—–\-\s]*(\d+)[—–\-\s]*$", ft)
+                if m_pg:
+                    printed = int(m_pg.group(1))
+                    if 1 <= printed <= len(doc) + 5:
+                        offset_votes[printed - pno] += 1
 
             clean = re.sub(r"\s+", " ", raw)
             m = re.match(r"^(图|表)\s*(\d+)\s+(.+)$", clean)
             if not m:
                 continue
             kind, num_s, rest = m.group(1), m.group(2), m.group(3)
-            # 排除正文叙述句误匹配
-            if len(clean) > 60:
+            if len(clean) > 70:
                 continue
             if any(p in rest for p in ("。", "；", "：")):
                 continue
@@ -129,9 +261,11 @@ def extract_report_map(report_pdf: pathlib.Path) -> dict[str, Any]:
             }
         )
 
+    printed_offset = offset_votes.most_common(1)[0][0] if offset_votes else 0
     return {
         "report_pdf": str(report_pdf),
         "n_pages": len(doc),
+        "printed_page_offset": printed_offset,
         "figure_pages": {str(k): v for k, v in sorted(figure_pages.items())},
         "table_pages": {str(k): v for k, v in sorted(table_pages.items())},
         "pages": pages_summary,
@@ -144,7 +278,6 @@ def inspect_figures(fig_dir: pathlib.Path) -> list[dict[str, Any]]:
         raise FileNotFoundError(f"图表目录不存在: {fig_dir}")
 
     items: list[dict[str, Any]] = []
-    # 优先 PDF 矢量图，其次 PNG
     pdfs = sorted(fig_dir.glob("*.pdf"))
     targets = pdfs if pdfs else sorted(fig_dir.glob("*.png"))
 
@@ -156,11 +289,11 @@ def inspect_figures(fig_dir: pathlib.Path) -> list[dict[str, Any]]:
         if ar <= 0.45:
             rec_h = 7.0
         elif ar <= 0.65:
-            rec_h = 9.5
+            rec_h = 9.0
         elif ar <= 0.85:
-            rec_h = 10.8
+            rec_h = 10.4
         else:
-            rec_h = 12.6
+            rec_h = 12.2
         items.append(
             {
                 "file": fp.name,
@@ -207,7 +340,252 @@ def measure_page_fill(page: fitz.Page, margin_cm: float = 1.38) -> dict[str, flo
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 1: inspect
+# Subcommand 0: themes
+# ---------------------------------------------------------------------------
+def cmd_themes(args: argparse.Namespace) -> int:
+    payload: dict[str, Any] = {"default_theme": "bento", "themes": {}}
+    for key, info in THEME_REGISTRY.items():
+        tpl_path = SKILL_ROOT / info["template"]
+        payload["themes"][key] = {
+            **info,
+            "template_path": str(tpl_path),
+            "exists": tpl_path.exists(),
+        }
+
+    if args.init_tex is not None:
+        if args.theme not in THEME_REGISTRY:
+            print(f"[ERROR] 未知主题 '{args.theme}'，可选: {', '.join(THEME_REGISTRY)}", file=sys.stderr)
+            return 1
+        src = SKILL_ROOT / THEME_REGISTRY[args.theme]["template"]
+        if not src.exists():
+            print(f"[ERROR] 主题模板缺失: {src}", file=sys.stderr)
+            return 1
+        args.init_tex.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, args.init_tex)
+        payload["initialized"] = {"theme": args.theme, "target_tex": str(args.init_tex)}
+
+    if args.output is not None:
+        write_json(args.output, payload)
+
+    if args.init_tex is not None:
+        print(f"[OK] Initialized theme '{args.theme}' -> {args.init_tex}")
+    else:
+        names = ", ".join(f"{k}({v['name']})" for k, v in THEME_REGISTRY.items())
+        print(f"[OK] Available themes ({len(THEME_REGISTRY)}): {names}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 1: extract-figures
+# ---------------------------------------------------------------------------
+def _is_equation_number_block(b: tuple[Any, ...]) -> bool:
+    if b[6] != 0:
+        return False
+    txt = re.sub(r"\s+", " ", b[4]).strip()
+    return float(b[2]) >= 470.0 and bool(re.search(r"\(\d+\.\d+\)?$", txt))
+
+
+def _is_non_figure_text_block(b: tuple[Any, ...], page_h: float) -> bool:
+    if b[6] != 0:
+        return False
+    txt = re.sub(r"\s+", " ", b[4]).strip()
+    if not txt:
+        return True
+    if float(b[1]) > page_h - 65.0:
+        return True
+    if re.match(r"^(图|表)\s*\d+\s+", txt) and len(txt) <= 75 and "。" not in txt:
+        return True
+    if re.match(r"^([一二三四五六七八九十]+[、\s]|\d+\s*\.\s*\d+)", txt) and float(b[0]) < 100.0:
+        return True
+    if re.match(r"^[一二三四五六七八九十]+\s+\S+", txt) and 200.0 < float(b[0]) < 320.0 and len(txt) <= 16:
+        return True
+    if float(b[0]) <= 116.0 and (
+        float(b[2]) >= 485.0 or "。" in txt or "；" in txt or "：" in txt or txt.startswith("•")
+    ):
+        return True
+    if _is_equation_number_block(b):
+        return True
+    return False
+
+
+def cmd_extract_figures(args: argparse.Namespace) -> int:
+    try:
+        rmap = extract_report_map(args.report)
+        doc = fitz.open(args.report)
+        out_dir = args.output_dir
+        out_dir.mkdir(parents=True, exist_ok=True)
+        prev_dir = args.preview_dir
+        if prev_dir is not None:
+            prev_dir.mkdir(parents=True, exist_ok=True)
+
+        pdftocairo = _find_pdftocairo()
+        cairo_tmp_dir = out_dir / "_cairo_tmp"
+
+        by_page: dict[int, list[int]] = {}
+        for k_s, pno in rmap["figure_pages"].items():
+            by_page.setdefault(pno, []).append(int(k_s))
+
+        extracted_items: list[dict[str, Any]] = []
+        warnings: list[str] = []
+
+        for pno in sorted(by_page):
+            pg = doc[pno - 1]
+            W, H = float(pg.rect.width), float(pg.rect.height)
+            blks = sorted(
+                [b for b in pg.get_text("blocks") if b[6] == 0 and b[4].strip()],
+                key=lambda x: x[1],
+            )
+            fnums = sorted(by_page[pno])
+
+            has_fxf = any("FXF" in str(f) for f in pg.get_fonts())
+            want_cairo = args.cairo_mode == "always" or (args.cairo_mode == "auto" and has_fxf)
+            cairo_doc: fitz.Document | None = None
+            if want_cairo:
+                if pdftocairo is None:
+                    warnings.append(f"P.{pno:02d}: 检测到 FXF 子集字体但未找到 pdftocairo，回退直切模式")
+                else:
+                    cairo_tmp_dir.mkdir(parents=True, exist_ok=True)
+                    cairo_pdf = cairo_tmp_dir / f"p{pno:02d}.pdf"
+                    proc = subprocess.run(
+                        [pdftocairo, "-pdf", "-f", str(pno), "-l", str(pno), str(args.report), str(cairo_pdf)],
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                    )
+                    if proc.returncode == 0 and cairo_pdf.exists():
+                        cairo_doc = fitz.open(cairo_pdf)
+                    else:
+                        warnings.append(f"P.{pno:02d}: pdftocairo 净化失败(rc={proc.returncode})，回退直切模式")
+
+            cap_blks: dict[int, tuple[Any, ...]] = {}
+            for fn_i in fnums:
+                for b in blks:
+                    clean = re.sub(r"\s+", " ", b[4]).strip()
+                    if re.match(rf"^图\s*{fn_i}\s+", clean) and len(clean) <= 75:
+                        cap_blks[fn_i] = b
+                        break
+
+            for idx_f, fn_i in enumerate(fnums):
+                cb = cap_blks.get(fn_i)
+                if cb is None:
+                    warnings.append(f"图 {fn_i} (P.{pno:02d}): 未定位到独立题注块，已跳过")
+                    continue
+                y_bot_limit = float(cb[1]) - 1.5
+                y_top_limit = 45.0
+                if idx_f > 0 and fnums[idx_f - 1] in cap_blks:
+                    prev_cb = cap_blks[fnums[idx_f - 1]]
+                    y_top_limit = max(y_top_limit, float(prev_cb[3]) + 4.0)
+
+                for d in pg.get_drawings():
+                    r = d["rect"]
+                    if r.y1 < cb[1] - 20.0 and r.height < 2.0 and r.width > 340.0 and r.x0 < 98.0:
+                        has_tab_above = any(
+                            re.match(r"^表\s*\d+\s+", re.sub(r"\s+", " ", b[4]).strip())
+                            and b[3] <= r.y0 + 5.0
+                            for b in blks
+                        )
+                        if has_tab_above:
+                            y_top_limit = max(y_top_limit, float(r.y1) + 4.0)
+
+                for b in blks:
+                    if b[3] <= cb[1] - 2.0 and _is_non_figure_text_block(b, H):
+                        extra = 18.0 if _is_equation_number_block(b) else 2.0
+                        y_top_limit = max(y_top_limit, float(b[3]) + extra)
+
+                elems: list[fitz.Rect] = []
+                for im in pg.get_image_info(xrefs=False):
+                    bb = fitz.Rect(im["bbox"])
+                    if bb.y0 >= y_top_limit - 3.0 and bb.y1 <= y_bot_limit + 3.0:
+                        elems.append(bb)
+                for d in pg.get_drawings():
+                    r = d["rect"]
+                    if r.y0 >= y_top_limit - 1.0 and r.y1 <= y_bot_limit + 2.0 and r.width > 0.5:
+                        elems.append(r)
+                for b in blks:
+                    if (
+                        b[1] >= y_top_limit
+                        and b[3] <= y_bot_limit + 1.5
+                        and not _is_non_figure_text_block(b, H)
+                    ):
+                        elems.append(fitz.Rect(b[:4]))
+
+                if not elems:
+                    warnings.append(f"图 {fn_i} (P.{pno:02d}): 窗口 y=[{y_top_limit:.1f},{y_bot_limit:.1f}] 未检出图元")
+                    continue
+
+                u = elems[0]
+                for e in elems[1:]:
+                    u = u | e
+                pad = 3.0
+                clip = fitz.Rect(
+                    max(35.0, u.x0 - pad),
+                    max(42.0, u.y0 - pad),
+                    min(W - 35.0, u.x1 + pad),
+                    min(y_bot_limit, u.y1 + pad),
+                )
+
+                out_doc = fitz.open()
+                out_pg = out_doc.new_page(width=clip.width, height=clip.height)
+                if cairo_doc is not None:
+                    out_pg.show_pdf_page(out_pg.rect, cairo_doc, 0, clip=clip)
+                else:
+                    out_pg.show_pdf_page(out_pg.rect, doc, pno - 1, clip=clip)
+
+                fig_pdf = out_dir / f"fig{fn_i:02d}.pdf"
+                out_doc.save(fig_pdf, garbage=4, deflate=True)
+                out_doc.close()
+
+                prev_path: str | None = None
+                if prev_dir is not None:
+                    reopen = fitz.open(fig_pdf)
+                    pp = prev_dir / f"fig{fn_i:02d}.png"
+                    reopen[0].get_pixmap(dpi=args.preview_dpi, alpha=False).save(pp)
+                    reopen.close()
+                    prev_path = str(pp)
+
+                extracted_items.append(
+                    {
+                        "fig_num": fn_i,
+                        "report_pdf_page": pno,
+                        "file": fig_pdf.name,
+                        "path": str(fig_pdf),
+                        "preview_png": prev_path,
+                        "cairo_sanitized": cairo_doc is not None,
+                        "bbox_pt": [round(clip.x0, 1), round(clip.y0, 1), round(clip.x1, 1), round(clip.y1, 1)],
+                        "aspect_ratio_hw": round(clip.height / clip.width, 3) if clip.width > 0 else 0.0,
+                    }
+                )
+
+            if cairo_doc is not None:
+                cairo_doc.close()
+
+        if cairo_tmp_dir.exists():
+            shutil.rmtree(cairo_tmp_dir, ignore_errors=True)
+
+        payload = {
+            "passed": len(extracted_items) == len(rmap["figure_pages"]),
+            "report_pdf": str(args.report),
+            "output_dir": str(out_dir),
+            "expected_figures": len(rmap["figure_pages"]),
+            "extracted_figures": len(extracted_items),
+            "pdftocairo_path": pdftocairo,
+            "warnings": warnings,
+            "items": sorted(extracted_items, key=lambda x: x["fig_num"]),
+        }
+        write_json(args.output, payload)
+        print(
+            f"[OK] Extracted {len(extracted_items)}/{len(rmap['figure_pages'])} figures from "
+            f"{args.report.name} -> {out_dir} (warnings={len(warnings)})"
+        )
+        return 0 if payload["passed"] else 1
+    except Exception as exc:
+        print(f"[ERROR] extract-figures failed: {exc}", file=sys.stderr)
+        return 1
+
+
+# ---------------------------------------------------------------------------
+# Subcommand 2: inspect
 # ---------------------------------------------------------------------------
 def cmd_inspect(args: argparse.Namespace) -> int:
     try:
@@ -218,8 +596,9 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         n_fig = len(rmap["figure_pages"])
         n_tab = len(rmap["table_pages"])
         n_inv = len(rmap.get("figures_inventory", []))
+        off = rmap["printed_page_offset"]
         print(
-            f"[OK] Inspected {args.report.name}: {rmap['n_pages']} pages, "
+            f"[OK] Inspected {args.report.name}: {rmap['n_pages']} pages (offset={off:+d}), "
             f"{n_fig} figures, {n_tab} tables, {n_inv} figure files -> {args.output}"
         )
         return 0
@@ -229,7 +608,7 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 2: sanitize
+# Subcommand 3: sanitize
 # ---------------------------------------------------------------------------
 def _convert_backtick(match: re.Match[str]) -> str:
     inner = match.group(1)
@@ -273,6 +652,10 @@ def cmd_sanitize(args: argparse.Namespace) -> int:
         ("≤", r"$\le$"),
         ("→", r"$\to$"),
         ("±", r"$\pm$"),
+        ("≈", r"$\approx$"),
+        ("≠", r"$\neq$"),
+        ("∇", r"$\nabla$"),
+        ("−", "-"),
     ]
     uni_fixes = 0
     for u, repl in unicode_repl:
@@ -281,18 +664,18 @@ def cmd_sanitize(args: argparse.Namespace) -> int:
             uni_fixes += cnt
             cleaned = cleaned.replace(u, repl)
 
-    # 检测并修复非注释行中的裸 %（跳过行尾续行注释 %）
+    # 仅转义正文中的裸百分号（紧跟数字/字母/右括号的 %），严格保护导言区及代码行尾的真实 % 注释
     pct_fixes = 0
     fixed_lines: list[str] = []
     for ln in cleaned.splitlines():
         if ln.lstrip().startswith("%"):
             fixed_lines.append(ln)
             continue
-        trailing = re.search(r"%\s*$", ln)
-        core = ln[: trailing.start()] if trailing else ln
-        tail = ln[trailing.start() :] if trailing else ""
-        # 若 core 中有未转义 % 且后面不是空格注释（即数字后紧跟 % 如 90.2%）
-        new_core, n_sub = re.subn(r"(?<!\\)%(?!\s*$)", r"\\%", core)
+        # 保留行内真实注释（前有空白的 % ... 或行尾续行 %）
+        m_comment = re.search(r"(?<!\\)(?:\s+%.*|%\s*)$", ln)
+        core = ln[: m_comment.start()] if m_comment else ln
+        tail = ln[m_comment.start() :] if m_comment else ""
+        new_core, n_sub = re.subn(r"(?<=[0-9A-Za-z\)\}])(?<!\\)%", r"\\%", core)
         pct_fixes += n_sub
         fixed_lines.append(new_core + tail)
     cleaned = "\n".join(fixed_lines) + ("\n" if raw.endswith("\n") else "")
@@ -349,7 +732,7 @@ def cmd_sanitize(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 3: compile
+# Subcommand 4: compile
 # ---------------------------------------------------------------------------
 def cmd_compile(args: argparse.Namespace) -> int:
     if not args.tex.exists():
@@ -358,6 +741,8 @@ def cmd_compile(args: argparse.Namespace) -> int:
 
     scratch = args.scratch_dir.resolve()
     scratch.mkdir(parents=True, exist_ok=True)
+    staged_fonts = _stage_static_cjk_fonts(scratch)
+
     local_tex = scratch / args.tex.name
     if args.tex.resolve() != local_tex:
         shutil.copy2(args.tex, local_tex)
@@ -376,6 +761,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
                 "passed": False,
                 "failed_pass": run_idx,
                 "returncode": proc.returncode,
+                "staged_fonts": staged_fonts,
                 "stdout_tail": proc.stdout.splitlines()[-40:],
                 "stderr_tail": proc.stderr.splitlines()[-20:],
             }
@@ -418,6 +804,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
         "passed": passed,
         "saved_pdf": str(saved_pdf),
         "locked_fallback": locked_fallback,
+        "staged_fonts": staged_fonts,
         "n_pages": len(doc),
         "file_size_bytes": saved_pdf.stat().st_size,
         "missing_chars_count": len(missing_chars),
@@ -448,7 +835,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 4: audit
+# Subcommand 5: audit
 # ---------------------------------------------------------------------------
 def _expand_num_refs(kind: str, text: str) -> list[int]:
     """从括号内提取如 '图 1–5'、'图 12–14, 表 6–7'、'表 3' 的编号列表。"""
@@ -497,32 +884,32 @@ def cmd_audit(args: argparse.Namespace) -> int:
                 f"P.{pno:02d}: 底部安全距离不足 ({m['bottom_gap_cm']}cm < {args.min_bottom_gap_cm}cm)"
             )
 
-        # 检测本页是否包含嵌入式原图题注（独立短行 '图 k ...'）
         page_figs_here: list[int] = []
         for b in page.get_text("blocks"):
             if b[6] != 0:
                 continue
             clean = re.sub(r"\s+", " ", b[4]).strip()
             mf = re.match(r"^图\s*(\d+)\s+(.+)$", clean)
-            if mf and len(clean) <= 70 and "。" not in clean:
+            if mf and len(clean) <= 85 and "。" not in clean:
                 fnum = int(mf.group(1))
                 if fnum not in page_figs_here:
                     page_figs_here.append(fnum)
                 found_fig_pages.setdefault(fnum, pno)
 
-        # 含图页强制检查四徽标 + 【为何用】（去空白防行尾折行误报）
+        # 含图页强制检查四徽标 + 为何用（兼容【为何用】与胶囊微标「为何用」）
         compact_txt = re.sub(r"\s+", "", txt)
         missing_badges: list[str] = []
         if page_figs_here:
-            for token in ("读图", "术语", "【为何用】", "界值", "易问"):
+            for token in ("读图", "术语", "界值", "易问"):
                 if token not in compact_txt:
                     missing_badges.append(token)
+            if "【为何用】" not in compact_txt and "为何用" not in compact_txt:
+                missing_badges.append("为何用")
             if missing_badges:
                 errors.append(
                     f"P.{pno:02d} (图 {page_figs_here}): 缺少必选批注徽标 {missing_badges}"
                 )
 
-        # 若提供原报告，核验每处“对应报告 P.xx（...）”页码区间
         if report_map is not None:
             for cm in re.finditer(
                 r"对应报告\s*(?:PDF\s*)?P\.(\d+)(?:\s*[–\-]\s*(\d+))?\s*（([^）]+)）",
@@ -577,7 +964,6 @@ def cmd_audit(args: argparse.Namespace) -> int:
             }
         )
 
-    # 校验图 1..n_figs 齐全且按升序排列
     missing_figs = [i for i in range(1, args.n_figs + 1) if i not in found_fig_pages]
     if missing_figs:
         errors.append(f"讲稿缺失原图题注: {missing_figs}")
@@ -621,38 +1007,58 @@ def cmd_audit(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="学术与课程汇报四徽标双栏讲稿 PDF 辅助工具（inspect / sanitize / compile / audit）"
+        description="学术与商业汇报四徽标双栏讲稿 PDF 辅助工具 v2.0（themes / extract-figures / inspect / sanitize / compile / audit）"
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_ins = sub.add_parser("inspect", help="提取原报告图/表页码地图与矢量图宽高比")
+    p_thm = sub.add_parser("themes", help="列出全部 5 套内置高颜值主题，或一键初始化对应 .tex 骨架")
+    p_thm.add_argument("--theme", choices=list(THEME_REGISTRY.keys()), default="bento", help="待初始化的主题名（默认 bento）")
+    p_thm.add_argument("--init-tex", type=pathlib.Path, default=None, help="将选定主题模板拷贝至该 .tex 路径（可选）")
+    p_thm.add_argument("--output", type=pathlib.Path, default=None, help="输出主题清单 JSON 路径（可选）")
+    p_thm.set_defaults(func=cmd_themes)
+
+    p_ext = sub.add_parser("extract-figures", help="从独立 PDF 报告无损提取全部矢量/位图原图（兼容 smask 与 pdftocairo 字体净化）")
+    p_ext.add_argument("--report", type=pathlib.Path, required=True, help="正式报告 PDF 路径")
+    p_ext.add_argument("--output-dir", type=pathlib.Path, required=True, help="输出矢量图目录（fig01.pdf .. figNN.pdf）")
+    p_ext.add_argument("--preview-dir", type=pathlib.Path, default=None, help="同步导出预览 PNG 目录（可选）")
+    p_ext.add_argument("--preview-dpi", type=int, default=150, help="预览 PNG 分辨率（默认 150）")
+    p_ext.add_argument(
+        "--cairo-mode",
+        choices=["auto", "always", "never"],
+        default="auto",
+        help="pdftocairo 字体净化策略：auto（检出 FXF 子集字体自动启用）/ always / never",
+    )
+    p_ext.add_argument("--output", type=pathlib.Path, required=True, help="输出提取报告 JSON 路径")
+    p_ext.set_defaults(func=cmd_extract_figures)
+
+    p_ins = sub.add_parser("inspect", help="提取原报告图/表页码地图、印码偏移与矢量图宽高比")
     p_ins.add_argument("--report", type=pathlib.Path, required=True, help="正式报告 PDF 路径")
     p_ins.add_argument("--figures-dir", type=pathlib.Path, default=None, help="矢量图目录（可选）")
     p_ins.add_argument("--output", type=pathlib.Path, required=True, help="输出 JSON 路径")
     p_ins.set_defaults(func=cmd_inspect)
 
-    p_san = sub.add_parser("sanitize", help="清洗 .tex 反引号/裸%%/Unicode 数学符并检查括号平衡")
+    p_san = sub.add_parser("sanitize", help="清洗 .tex 反引号/正文裸%%/Unicode 数学符并检查括号平衡")
     p_san.add_argument("--tex", type=pathlib.Path, required=True, help="待检查 .tex 路径")
     p_san.add_argument("--write-tex", type=pathlib.Path, default=None, help="写出净化后 .tex 路径（可原地覆写）")
     p_san.add_argument("--output", type=pathlib.Path, required=True, help="输出 JSON 路径")
     p_san.set_defaults(func=cmd_sanitize)
 
-    p_cmp = sub.add_parser("compile", help="隔离目录两遍 xelatex 编译、安全落盘与渲染预览")
+    p_cmp = sub.add_parser("compile", help="隔离目录自动挂载字体、两遍 xelatex 编译、安全落盘与渲染预览")
     p_cmp.add_argument("--tex", type=pathlib.Path, required=True, help="讲稿 .tex 路径")
     p_cmp.add_argument("--target-pdf", type=pathlib.Path, required=True, help="目标交付 PDF 路径")
     p_cmp.add_argument("--scratch-dir", type=pathlib.Path, required=True, help="隔离编译与预览目录")
     p_cmp.add_argument("--preview-dpi", type=int, default=135, help="预览 PNG 分辨率（默认 135）")
-    p_cmp.add_argument("--margin-cm", type=float, default=1.38, help="上下页边距 cm（默认 1.38）")
+    p_cmp.add_argument("--margin-cm", type=float, default=1.35, help="上下页边距 cm（默认 1.35）")
     p_cmp.add_argument("--output", type=pathlib.Path, required=True, help="输出 JSON 路径")
     p_cmp.set_defaults(func=cmd_compile)
 
-    p_aud = sub.add_parser("audit", help="校验四徽标完整性、填充率与原报告页码 1:1 映射")
+    p_aud = sub.add_parser("audit", help="校验五套主题四徽标完整性、填充率与原报告页码 1:1 映射")
     p_aud.add_argument("--speech-pdf", type=pathlib.Path, required=True, help="讲稿 PDF 路径")
     p_aud.add_argument("--report-pdf", type=pathlib.Path, default=None, help="原报告 PDF 路径（提供时核验页码 1:1 对齐）")
     p_aud.add_argument("--n-figs", type=int, required=True, help="预期包含的图总数 N")
     p_aud.add_argument("--min-fill", type=float, default=68.0, help="单页最低填充率 %%（默认 68.0）")
     p_aud.add_argument("--min-bottom-gap-cm", type=float, default=0.25, help="单页最低底边距 cm（默认 0.25）")
-    p_aud.add_argument("--margin-cm", type=float, default=1.38, help="上下页边距 cm（默认 1.38）")
+    p_aud.add_argument("--margin-cm", type=float, default=1.35, help="上下页边距 cm（默认 1.35）")
     p_aud.add_argument("--output", type=pathlib.Path, required=True, help="输出 JSON 路径")
     p_aud.set_defaults(func=cmd_audit)
 

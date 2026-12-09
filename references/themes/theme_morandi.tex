@@ -1,0 +1,324 @@
+% !TEX program = xelatex
+% ==============================================================================
+% 主题 4：柔和莫兰迪一体画布护眼风（theme = morandi）
+% 特点：低饱和莫兰迪学术色系 + 图表稿一体复合大画布卡 + 独立「评委追问模拟舱」问答气泡
+% 字体：等线 DengXian（缺失时回退思源黑体/雅黑）+ Georgia 人文衬线
+% ==============================================================================
+\documentclass[10pt,a4paper,UTF8]{ctexart}
+
+\usepackage[a4paper,left=1.20cm,right=1.20cm,top=1.35cm,bottom=1.32cm,headheight=14pt,headsep=6pt,footskip=16pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{fontspec}
+\IfFontExistsTF{Georgia}{\setmainfont{Georgia}}{\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{}}
+\IfFontExistsTF{Segoe UI}{\setsansfont{Segoe UI}}{\IfFontExistsTF{Arial}{\setsansfont{Arial}}{}}
+\IfFontExistsTF{Consolas}{\setmonofont[Scale=0.84]{Consolas}}{}
+\IfFontExistsTF{DengXian}{%
+  \setCJKmainfont[BoldFont={DengXian Bold}]{DengXian}%
+}{%
+  \IfFileExists{./fonts/NotoSansSC-Regular.otf}{%
+    \setCJKmainfont[Path=./fonts/,BoldFont=NotoSansSC-Bold.otf]{NotoSansSC-Regular.otf}%
+  }{%
+    \setCJKmainfont[AutoFakeBold=2.0]{SimSun}%
+  }%
+}
+\IfFileExists{./fonts/NotoSansSC-Medium.otf}{%
+  \setCJKsansfont[Path=./fonts/,BoldFont=NotoSansSC-Bold.otf]{NotoSansSC-Medium.otf}%
+}{%
+  \setCJKsansfont{SimHei}%
+}
+\xeCJKsetcharclass{"2460}{"2473}{1}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% TODO: 替换为实际矢量图目录（使用正斜杠且以斜杠结尾）
+\graphicspath{{./figures/}}
+
+\definecolor{MorandiBlue}{HTML}{2B3A55}
+\definecolor{MorandiBlueSoft}{HTML}{EFF3F8}
+\definecolor{MorandiMist}{HTML}{F7F8FA}
+\definecolor{MorandiBorder}{HTML}{D5DCE6}
+\definecolor{MorandiText}{HTML}{2F3640}
+\definecolor{MorandiMuted}{HTML}{6C7A89}
+\definecolor{SageTeal}{HTML}{3A6B63}
+\definecolor{IrisIndigo}{HTML}{5B527A}
+\definecolor{IrisBg}{HTML}{F4F2F8}
+\definecolor{CaramelAmber}{HTML}{9A633E}
+\definecolor{CaramelBg}{HTML}{FBF7F2}
+\definecolor{DustyRose}{HTML}{9C3D4E}
+\definecolor{DustyRoseBg}{HTML}{FBF3F4}
+\definecolor{DustyRoseLine}{HTML}{E7C5CB}
+
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.1pt}
+\clubpenalty=10000
+\widowpenalty=10000
+
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{3pt}%
+  \setlength{\belowdisplayskip}{3pt}%
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{7.8pt}{10pt}\selectfont\color{MorandiMuted}{\sffamily\bfseries\color{MorandiBlue}<汇报简短标题>}\quad 四徽标深度批注版（图 $k$ = 第 $k+1$ 页）}
+\fancyhead[R]{\fontsize{7.8pt}{10pt}\selectfont\color{MorandiMuted}<汇报人 / 团队> · <汇报场景>}
+\fancyfoot[C]{\fontsize{7.9pt}{10pt}\selectfont\color{MorandiMuted}—\hspace{4pt}\thepage\hspace{4pt}—}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{MorandiBorder}\leaders\hrule height \headrulewidth\hfill}}
+
+\newcommand{\mpill}[3]{%
+  \tikz[baseline=(m.base)]\node[fill=#1,text=#2,rounded corners=5pt,inner xsep=4.8pt,inner ysep=1.2pt,font=\sffamily\bfseries\fontsize{6.5pt}{6.5pt}\selectfont](m){#3};%
+}
+\newcommand{\qbubble}[2]{%
+  \tikz[baseline=(q.base)]\node[circle,fill=#1,text=white,inner sep=1.3pt,font=\sffamily\bfseries\fontsize{6.3pt}{6.3pt}\selectfont](q){#2};%
+}
+\newcommand{\num}[1]{\textbf{\color{MorandiBlue}#1}}
+\newcommand{\key}[1]{\textbf{\color{DustyRose}#1}}
+\newcommand{\mpoint}[1]{\par\noindent{\color{SageTeal}\textbf{$\bullet$}}\hspace{4pt}\textbf{\color{MorandiBlue}#1：}}
+
+\newcommand{\mactbar}[3]{%
+  \begin{tcolorbox}[
+    enhanced,colback=MorandiBlueSoft,colframe=MorandiBorder,boxrule=0.5pt,
+    borderline west={4pt}{0pt}{MorandiBlue},arc=4pt,
+    left=9pt,right=8pt,top=4pt,bottom=4pt,before skip=0pt,after skip=4.5pt
+  ]
+    {\sffamily\bfseries\fontsize{9.6pt}{11.5pt}\selectfont\color{MorandiBlue}#1}%
+    \hfill
+    \mpill{white}{MorandiMuted}{#2}\hspace{4pt}%
+    \mpill{MorandiBlue}{white}{对应报告 #3}%
+  \end{tcolorbox}%
+}
+
+\newtcolorbox{qacabin}[1][]{%
+  enhanced,colback=DustyRoseBg,colframe=DustyRoseLine,boxrule=0.55pt,
+  arc=3.5pt,left=6pt,right=5.5pt,top=4pt,bottom=4pt,before skip=3.5pt,after skip=0pt,
+  fontupper=\fontsize{7.7pt}{10.8pt}\selectfont\color{MorandiText}\setlength{\parskip}{1.8pt}\sloppy,
+  #1
+}
+\newcommand{\mterm}[3]{%
+  \par\noindent\mpill{SageTeal}{white}{术语}\hspace{3.5pt}{\sffamily\bfseries\color{MorandiBlue}#1}：#2{\sffamily\bfseries\color{SageTeal}【为何用】}#3\par\vspace{2.2pt}%
+}
+\newcommand{\mbound}[2]{%
+  \par\noindent\mpill{IrisIndigo}{white}{界值}\hspace{3.5pt}{\sffamily\bfseries\color{IrisIndigo}#1}：#2\par\vspace{2.2pt}%
+}
+\newcommand{\mask}[2]{%
+  \par\noindent\qbubble{DustyRose}{问}\hspace{3.5pt}{\sffamily\bfseries\color{DustyRose}#1}\par\vspace{1.2pt}%
+  \noindent\qbubble{MorandiBlue}{答}\hspace{3.5pt}#2%
+}
+\newcommand{\mread}[3]{%
+  \begin{tcolorbox}[
+    enhanced,colback=CaramelBg,colframe=CaramelAmber!35!white,boxrule=0.5pt,
+    arc=3.5pt,left=6.5pt,right=6pt,top=4pt,bottom=4pt,before skip=4pt,after skip=0pt,
+    fontupper=\fontsize{7.85pt}{11.0pt}\selectfont\color{MorandiText}\setlength{\parskip}{1.6pt}\sloppy
+  ]
+    \mpill{CaramelAmber}{white}{读图}\hspace{3.5pt}{\sffamily\bfseries\color{CaramelAmber}变化趋势：}#1\par
+    {\sffamily\bfseries\color{CaramelAmber}最值·特值：}#2\par
+    {\sffamily\bfseries\color{CaramelAmber}反常·机理：}#3
+  \end{tcolorbox}%
+}
+
+\begin{document}
+
+% ==================== Page 01: 柔和题头 + 双色主线盒 + 幕次表 + 第一幕一体画布 ====================
+\begin{tcolorbox}[
+  enhanced,colback=MorandiMist,colframe=MorandiBorder,boxrule=0.65pt,
+  borderline north={3.2pt}{0pt}{MorandiBlue},arc=5pt,
+  left=12pt,right=12pt,top=7pt,bottom=7pt,before skip=0pt,after skip=4.5pt
+]
+  \begin{center}
+    \mpill{MorandiBlue}{white}{莫兰迪一体画布护眼版}\hspace{5pt}%
+    \mpill{SageTeal}{white}{图 $k$ = 第 $k+1$ 页}\hspace{5pt}%
+    \mpill{CaramelAmber}{white}{四徽标 + 评委追问舱}\par\vspace{4pt}%
+    {\sffamily\bfseries\fontsize{13.8pt}{16.8pt}\selectfont\color{MorandiBlue}<汇报完整主标题>}\par\vspace{3pt}%
+    {\fontsize{8.0pt}{10.2pt}\selectfont\color{MorandiMuted}汇报人：<汇报人 / 团队>\quad\textbar\quad 场景：<汇报场景>\quad\textbar\quad 配套报告：<M> 页（正文印码说明）}%
+  \end{center}
+\end{tcolorbox}
+
+\begin{tcolorbox}[
+  enhanced,bicolor,sidebyside,sidebyside align=top,sidebyside gap=5mm,lefthand width=9.95cm,
+  colback=white,colbacklower=MorandiMist,colframe=MorandiBorder,boxrule=0.55pt,arc=4.5pt,
+  segmentation style={solid,color=MorandiBorder,line width=0.5pt},
+  left=7pt,right=6pt,top=5pt,bottom=5pt,before skip=0pt,after skip=5pt,
+  fontupper=\fontsize{8.9pt}{12.9pt}\selectfont\color{MorandiText}\sloppy,
+  fontlower=\fontsize{7.7pt}{10.8pt}\selectfont\color{MorandiText}\sloppy
+]
+  \mpill{MorandiBlue}{white}{全场主线}\hspace{4pt}<用 2–3 句凝练点明核心\key{研究矛盾}、统一建模框架与\num{核心定量成果}。>
+\tcblower
+  \mterm{<核心方法术语>}{<简明定义>。}{<为何此处选用及不用后果>。}
+  \begin{qacabin}
+    \mask{一句话概括全篇核心创新？}{<1–2 句凝练直答>。}
+  \end{qacabin}
+\end{tcolorbox}
+
+{\fontsize{7.7pt}{10.3pt}\selectfont\renewcommand{\arraystretch}{1.16}
+\rowcolors{2}{white}{MorandiMist}
+\begin{tabularx}{\linewidth}{@{}c l c c l X@{}}
+  \toprule[0.8pt]
+  \rowcolor{MorandiBlueSoft}
+  \textbf{\color{MorandiBlue}幕次} & \textbf{\color{MorandiBlue}汇报主题} & \textbf{\color{MorandiBlue}时长} & \textbf{\color{MorandiBlue}讲稿页} & \textbf{\color{MorandiBlue}报告页与图表} & \textbf{\color{MorandiBlue}本幕核心落点} \\
+  \midrule[0.4pt]
+  第一幕 & 主线、数据与核心公式 & 1'00'' & P.01 & PDF P.02–04（表 1） & <样本口径、核心假设与主方程> \\
+  第二幕 & <核心模块一> & 2'30'' & P.02–.. & PDF P.xx–xx（图 1–..） & <关键发现、界值与机理> \\
+  终幕 & 总结、5 分钟与 30 秒卡 & 0'40'' & P.末 & 限时备忘 & <核心结论收束与全界值汇总> \\
+  \bottomrule[0.8pt]
+\end{tabularx}}\par\vspace{5.5pt}
+
+\noindent\begin{minipage}{\linewidth}
+  \mactbar{第一幕｜研究背景、数据概况与核心公式}{约 1'00''}{PDF P.02–04（表 1）}
+  \begin{tcolorbox}[
+    enhanced,colback=white,colframe=MorandiBorder,boxrule=0.6pt,arc=4.5pt,
+    left=6pt,right=6pt,top=5pt,bottom=5pt,before skip=0pt,after skip=0pt
+  ]
+    {\fontsize{7.55pt}{9.8pt}\selectfont\renewcommand{\arraystretch}{1.13}
+    \rowcolors{2}{white}{MorandiMist}
+    \begin{tabularx}{\linewidth}{@{}l c c X@{}}
+      \rowcolor{MorandiBlueSoft}
+      \textbf{\color{MorandiBlue}数据集 / 子模块} & \textbf{\color{MorandiBlue}样本规模} & \textbf{\color{MorandiBlue}关键维度} & \textbf{\color{MorandiBlue}建模定位与清洗口径} \\
+      <主样本集> & <N1> & <D1> & <清洗规则、去重或时间截断口径> \\
+      <评估验证集> & <N2> & <D2> & <分组验真或样本外评估口径> \\
+    \end{tabularx}}
+    \par\vspace{4.5pt}{\color{MorandiBorder}\hrule height 0.5pt}\par\vspace{4.5pt}
+    \noindent
+    \begin{minipage}[t]{9.85cm}\vspace{0pt}
+      {\fontsize{8.9pt}{13.0pt}\selectfont\color{MorandiText}\setlength{\parskip}{2.4pt}\sloppy
+      \mpoint{问题背景与数据审计}<直给核心矛盾、\num{样本规模}与\key{关键清洗口径}。>
+      \mpoint{统一数学框架}<给出核心模型公式并用一句话阐明参数意义：>
+      \[ y_i = f(x_i; \theta) + \varepsilon_i. \]}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{7.80cm}\vspace{0pt}
+      {\fontsize{7.7pt}{10.8pt}\selectfont\color{MorandiText}\sloppy
+      \mterm{<基础术语>}{<简明定义>。}{<为何此处必须使用及不用后果>。}
+      \mbound{<划分与预处理界值>}{<精确数值、划分比例与设定依据>。}
+      \begin{qacabin}
+        {\sffamily\bfseries\fontsize{6.9pt}{8pt}\selectfont\color{DustyRose}评委追问模拟舱 · 易问}\par\vspace{1.5pt}
+        \mask{<数据预处理高频追问？>}{<1–2 句直击机理回答>。}
+      \end{qacabin}}
+    \end{minipage}
+  \end{tcolorbox}
+\end{minipage}
+
+\newpage
+% ==================== Page k+1: 图—表—稿一体式复合画布卡（图 k 恒在第 k+1 页） ====================
+\noindent\begin{minipage}{\linewidth}
+  \mactbar{第二幕｜<幕主题名称>}{约 2'30''}{PDF P.xx–xx（图 1–.., 表 x）}
+  \begin{tcolorbox}[
+    enhanced,colback=white,colframe=MorandiBorder,boxrule=0.7pt,arc=5pt,
+    left=7pt,right=7pt,top=5pt,bottom=6pt,before skip=0pt,after skip=0pt,
+    toptitle=4pt,bottomtitle=4pt,titlerule=0.55pt,titlerule style={MorandiBorder},
+    colbacktitle=MorandiBlueSoft,coltitle=MorandiBlue,
+    title={%
+      {\sffamily\bfseries\fontsize{8.5pt}{10.5pt}\selectfont\color{MorandiBlue}2.1\quad <小节标题>}%
+      \hfill
+      {\fontsize{7.6pt}{9.5pt}\selectfont\color{MorandiMuted}对应报告 PDF P.xx（图 1）｜正文第 y 页}%
+    }
+  ]
+    \begin{center}
+      \vspace{-2pt}%
+      \includegraphics[width=17.4cm,height=7.7cm,keepaspectratio]{fig01_example.pdf}\par\vspace{1pt}%
+      {\fontsize{7.7pt}{9.5pt}\selectfont\color{MorandiMuted}\textbf{\color{MorandiBlue}图 1}\quad <简明图题>}%
+      \vspace{-3pt}%
+    \end{center}
+
+    \begin{tcolorbox}[
+      enhanced,colback=MorandiMist,colframe=MorandiBorder,boxrule=0.45pt,arc=3pt,
+      left=4pt,right=4pt,top=2.5pt,bottom=2.5pt,before skip=2pt,after skip=5pt
+    ]
+      {\fontsize{7.5pt}{9.7pt}\selectfont\renewcommand{\arraystretch}{1.12}
+      \begin{tabularx}{\linewidth}{@{}c l c c X@{}}
+        \rowcolor{MorandiBlueSoft}
+        \textbf{\color{MorandiBlue}方案 / 分组} & \textbf{\color{MorandiBlue}关键区间 / 配置} & \textbf{\color{MorandiBlue}指标 A} & \textbf{\color{MorandiBlue}指标 B} & \textbf{\color{MorandiBlue}临床 / 业务提示} \\
+        <组别 1> & <条件 1> & <数值 1> & <数值 2> & <精炼说明> \\
+        <组别 2> & <条件 2> & <数值 3> & <数值 4> & <精炼说明> \\
+      \end{tabularx}}
+    \end{tcolorbox}
+
+    \noindent
+    \begin{minipage}[t]{9.75cm}\vspace{0pt}
+      {\fontsize{8.75pt}{12.7pt}\selectfont\color{MorandiText}\setlength{\parskip}{2.2pt}\sloppy
+      \mpoint{<结论抓手 1>}<口播说明，含 \num{核心数字} 与 \key{关键机理}，按目检核准子图方位词。>
+      \mpoint{<结论抓手 2>}<口播说明，承接对照表数据解释优劣或拐点成因。>
+      \mpoint{<边界与风险提示>}<简短点出高危尾部、局限或稳健性验证结果。>}
+      \mread{<整图曲线/热图/散点的单调性、拐点或相变走势。>}{<全局最值、最优超参点、置信区间或基准落差。>}{<尖峰、倒挂、尾部拉宽或双指标背离的统计/物理机理。>}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{7.80cm}\vspace{0pt}
+      \begin{tcolorbox}[
+        enhanced,colback=MorandiMist,colframe=MorandiBorder,boxrule=0.45pt,arc=3.5pt,
+        left=6pt,right=5.5pt,top=4.5pt,bottom=4.5pt,before skip=0pt,after skip=0pt,
+        fontupper=\fontsize{7.65pt}{10.75pt}\selectfont\color{MorandiText}\sloppy
+      ]
+        \mterm{<专业术语 1>}{<概念定义>。}{<为何此处使用及不用后果>。}
+        \mterm{<专业术语 2>}{<概念定义>。}{<为何此处使用及不用后果>。}
+        \mbound{<临界值与超参边界>}{<精确数值、公式推导或实验设定依据>。}
+        \begin{qacabin}
+          {\sffamily\bfseries\fontsize{6.9pt}{8pt}\selectfont\color{DustyRose}评委追问模拟舱 · 易问直答}\par\vspace{1.8pt}
+          \mask{<评委或导师最容易追问的深层问题？>}{<1–2 句直击机理回答>。}
+        \end{qacabin}
+      \end{tcolorbox}
+    \end{minipage}
+  \end{tcolorbox}
+\end{minipage}
+
+\newpage
+% ==================== Final Page: 总结收束 + 5分钟速讲路线 + 三色标签护眼速查卡 ====================
+\noindent\begin{minipage}{\linewidth}
+  \mactbar{终幕｜核心结论收束、5 分钟速讲路线与 30 秒护眼速查卡}{约 0'40''}{PDF P.xx + 限时备忘}
+  \begin{tcolorbox}[
+    enhanced,bicolor,sidebyside,sidebyside align=top,sidebyside gap=5mm,lefthand width=9.95cm,
+    colback=white,colbacklower=MorandiMist,colframe=MorandiBorder,boxrule=0.6pt,arc=4.5pt,
+    segmentation style={solid,color=MorandiBorder,line width=0.5pt},
+    left=7pt,right=6pt,top=5pt,bottom=5pt,before skip=0pt,after skip=5.5pt,
+    fontupper=\fontsize{8.85pt}{12.9pt}\selectfont\color{MorandiText}\setlength{\parskip}{2.4pt}\sloppy,
+    fontlower=\fontsize{7.7pt}{10.8pt}\selectfont\color{MorandiText}\sloppy
+  ]
+    \mpill{MorandiBlue}{white}{核心结论收束}\par\vspace{1.5pt}
+    \mpoint{① <核心结论一>}<精炼数据与方法贡献。>
+    \mpoint{② <核心结论二>}<精炼关键突破与定量增益。>
+    \mpoint{③ <核心结论三>}<精炼稳健性验证或落地边界。>
+  \tcblower
+    \begin{qacabin}
+      {\sffamily\bfseries\fontsize{6.9pt}{8pt}\selectfont\color{DustyRose}评委终幕追问模拟舱 · 易问}\par\vspace{2pt}
+      \mask{10 秒收尾升华怎么讲？}{<高屋建瓴的一句话收尾升华>。}
+      \par\vspace{3.5pt}
+      \mask{模型局限与下一步改进方向？}{<诚实直面局限并给出 1–2 项具体可落地改进>。}
+    \end{qacabin}
+  \end{tcolorbox}
+\end{minipage}
+
+\begin{tcolorbox}[
+  enhanced,colback=white,colframe=MorandiBorder,boxrule=0.6pt,arc=4.5pt,
+  left=6pt,right=6pt,top=4pt,bottom=5pt,before skip=0pt,after skip=6pt,
+  toptitle=3.8pt,bottomtitle=3.8pt,titlerule=0.5pt,titlerule style={MorandiBorder},
+  colbacktitle=MorandiBlueSoft,coltitle=MorandiBlue,
+  title={\mpill{SageTeal}{white}{5 分钟超时应急路线}\hspace{5pt}{\sffamily\bfseries\fontsize{8.3pt}{10pt}\selectfont\color{MorandiBlue}压缩至 5–7 组核心图表（每组 35–40 秒）}\hfill{\fontsize{7.5pt}{9pt}\selectfont\color{MorandiMuted}评审超时应急版}}
+]
+  {\fontsize{7.9pt}{11.0pt}\selectfont\renewcommand{\arraystretch}{1.22}
+  \rowcolors{2}{white}{MorandiMist}
+  \begin{tabularx}{\linewidth}{@{}c l l X@{}}
+    \rowcolor{MorandiBlueSoft}
+    \textbf{\color{MorandiBlue}序} & \textbf{\color{MorandiBlue}报告 PDF 页} & \textbf{\color{MorandiBlue}展示图表} & \textbf{\color{MorandiBlue}35–40 秒浓缩口播要点} \\
+    1 & P.02, P.05 & 表 1 + 图 1 & <35 秒浓缩要点> \\
+    2 & P.xx & 图 2 + 表 2 & <35 秒浓缩要点> \\
+  \end{tabularx}}
+\end{tcolorbox}
+
+\begin{tcolorbox}[
+  enhanced,colback=IrisBg,colframe=IrisIndigo!40!white,boxrule=0.6pt,
+  borderline west={3.2pt}{0pt}{IrisIndigo},arc=4.5pt,
+  left=9pt,right=8pt,top=5.5pt,bottom=5.5pt,before skip=0pt,after skip=0pt
+]
+  \mpill{IrisIndigo}{white}{上台前 30 秒速查卡}\hspace{5pt}{\sffamily\bfseries\fontsize{8.7pt}{11pt}\selectfont\color{MorandiBlue}核心数字与全部临界界值护眼汇总}\par\vspace{3pt}
+  {\fontsize{8.0pt}{11.7pt}\selectfont\color{MorandiText}
+    \mpill{SageTeal}{white}{数据与误差}\hspace{4pt}<样本规模、特征维度、预处理切点与误差区间汇总。>\par\vspace{2.2pt}
+    \mpill{CaramelAmber}{white}{模型与切点}\hspace{4pt}<最优模型选型指标、核心参数、分箱切点与超参边界汇总。>\par\vspace{2.2pt}
+    \mpill{DustyRose}{white}{评测与阈值}\hspace{4pt}<样本外核心性能指标、决策阈值与局限应对速记。>
+  }
+\end{tcolorbox}
+
+\end{document}

@@ -1,0 +1,344 @@
+% !TEX program = xelatex
+% ==============================================================================
+% 主题 3：瑞士网格时间轴咨询风（theme = swiss）
+% 特点：森林墨绿+香槟暖金配色 + 页眉五幕实时进度指示格 + 左栏纵向时间轴导轨 + 2x2 高管仪表盘
+% 字体：Microsoft YaHei（Regular + Bold，缺失时优雅回退）+ Calibri + Consolas
+% ==============================================================================
+\documentclass[10pt,a4paper,UTF8]{ctexart}
+
+\usepackage[a4paper,left=1.18cm,right=1.18cm,top=1.38cm,bottom=1.30cm,headheight=16pt,headsep=6pt,footskip=16pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{fontspec}
+\IfFontExistsTF{Calibri}{\setmainfont{Calibri}\setsansfont{Calibri}}{\IfFontExistsTF{Arial}{\setmainfont{Arial}\setsansfont{Arial}}{}}
+\IfFontExistsTF{Consolas}{\setmonofont[Scale=0.84]{Consolas}}{}
+\IfFontExistsTF{Microsoft YaHei}{%
+  \setCJKmainfont[BoldFont={Microsoft YaHei Bold}]{Microsoft YaHei}%
+  \setCJKsansfont[BoldFont={Microsoft YaHei Bold}]{Microsoft YaHei}%
+}{%
+  \IfFileExists{./fonts/NotoSansSC-Regular.otf}{%
+    \setCJKmainfont[Path=./fonts/,BoldFont=NotoSansSC-Bold.otf]{NotoSansSC-Regular.otf}%
+    \setCJKsansfont[Path=./fonts/,BoldFont=NotoSansSC-Bold.otf]{NotoSansSC-Medium.otf}%
+  }{%
+    \setCJKmainfont[AutoFakeBold=2.0]{SimSun}%
+    \setCJKsansfont{SimHei}%
+  }%
+}
+\xeCJKsetcharclass{"2460}{"2473}{1}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% TODO: 替换为实际矢量图目录（使用正斜杠且以斜杠结尾）
+\graphicspath{{./figures/}}
+
+\definecolor{ForestDark}{HTML}{064E3B}
+\definecolor{ForestMid}{HTML}{047857}
+\definecolor{ForestSoft}{HTML}{ECFDF5}
+\definecolor{ForestLine}{HTML}{A7F3D0}
+\definecolor{GoldMain}{HTML}{B45309}
+\definecolor{GoldSoft}{HTML}{FFFBEB}
+\definecolor{GoldLine}{HTML}{FCD34D}
+\definecolor{Charcoal}{HTML}{1E293B}
+\definecolor{SlateGray}{HTML}{475569}
+\definecolor{GridGray}{HTML}{CBD5E1}
+\definecolor{CellBg}{HTML}{F8FAFC}
+\definecolor{CrimsonAcc}{HTML}{9F1239}
+\definecolor{CrimsonBg}{HTML}{FFF1F2}
+\definecolor{NavyIndigo}{HTML}{312E81}
+
+\linespread{1.23}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\clubpenalty=10000
+\widowpenalty=10000
+
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{2.8pt}%
+  \setlength{\belowdisplayskip}{2.8pt}%
+}
+
+% --- 页眉五幕进度指示格（每幕切换时执行 \renewcommand{\curact}{k}） ---
+\newcommand{\curact}{1}
+\newcommand{\actstep}[2]{%
+  \tikz[baseline=(s.base)]{%
+    \ifnum#1=\curact
+      \node[fill=ForestDark,text=white,rounded corners=1.6pt,inner xsep=4.2pt,inner ysep=1.2pt,font=\sffamily\bfseries\fontsize{6.6pt}{6.6pt}\selectfont](s){#2};%
+    \else
+      \node[fill=CellBg,draw=GridGray,line width=0.4pt,text=SlateGray,rounded corners=1.6pt,inner xsep=3.8pt,inner ysep=1.0pt,font=\sffamily\fontsize{6.5pt}{6.5pt}\selectfont](s){#2};%
+    \fi
+  }%
+}
+\newcommand{\progressstrip}{%
+  \actstep{1}{幕1}\hspace{1.8pt}\actstep{2}{幕2}\hspace{1.8pt}\actstep{3}{幕3}\hspace{1.8pt}\actstep{4}{幕4}\hspace{1.8pt}\actstep{5}{终幕}%
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{7.7pt}{10pt}\selectfont\color{SlateGray}{\bfseries\color{ForestDark}<汇报简短标题>}\ \textbar\ 四徽标深度批注版（图 $k$ = 第 $k+1$ 页）}
+\fancyhead[R]{\progressstrip}
+\fancyfoot[L]{\fontsize{7.4pt}{9pt}\selectfont\color{SlateGray}<汇报人 / 团队> \textbar\ <汇报场景>}
+\fancyfoot[R]{\fontsize{7.6pt}{9pt}\selectfont\bfseries\color{ForestDark}PAGE \thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{ForestDark!35!GridGray}\leaders\hrule height \headrulewidth\hfill}}
+
+\newcommand{\swtag}[3]{%
+  \tikz[baseline=(t.base)]\node[fill=#1,text=#2,inner xsep=4pt,inner ysep=1.2pt,font=\sffamily\bfseries\fontsize{6.6pt}{6.6pt}\selectfont](t){#3};%
+}
+\newcommand{\num}[1]{\textbf{\color{ForestDark}#1}}
+\newcommand{\key}[1]{\textbf{\color{CrimsonAcc}#1}}
+
+% --- 瑞士风格幕条 ---
+\newcommand{\swact}[4]{%
+  \begin{tcolorbox}[
+    enhanced,colback=ForestSoft,colframe=ForestDark,boxrule=0pt,
+    toprule=1.4pt,bottomrule=0.5pt,sharp corners,
+    left=0pt,right=7pt,top=0pt,bottom=0pt,before skip=0pt,after skip=4.5pt
+  ]
+    \tikz[baseline=(a.base)]\node[fill=ForestDark,text=white,inner xsep=7pt,inner ysep=4.2pt,font=\ttfamily\bfseries\fontsize{8.5pt}{9pt}\selectfont](a){#1};%
+    \hspace{6pt}{\bfseries\fontsize{9.5pt}{11pt}\selectfont\color{ForestDark}#2}%
+    \hfill
+    \swtag{GoldMain}{white}{#3}\hspace{3pt}%
+    {\fontsize{7.7pt}{9.5pt}\selectfont\color{SlateGray}对应报告 #4}%
+  \end{tcolorbox}%
+}
+
+% --- 左栏纵向时间轴导轨 ---
+\newtcolorbox{railpanel}[1][]{%
+  enhanced,colback=white,colframe=GridGray,boxrule=0pt,
+  left=12pt,right=4pt,top=2pt,bottom=2pt,before skip=0pt,after skip=3.5pt,
+  overlay={\draw[ForestLine,line width=1.4pt] ([xshift=4.5pt,yshift=-6pt]frame.north west) -- ([xshift=4.5pt,yshift=6pt]frame.south west);},
+  fontupper=\fontsize{8.85pt}{12.9pt}\selectfont\color{Charcoal}\setlength{\parindent}{0pt}\setlength{\parskip}{3.0pt}\sloppy,
+  #1
+}
+\newcommand{\railstep}[2]{%
+  \par\noindent\hspace*{-11.8pt}%
+  \tikz[baseline=(d.base)]\node[circle,fill=ForestDark,text=white,inner sep=1.2pt,font=\sffamily\bfseries\fontsize{6.4pt}{6.4pt}\selectfont](d){#1};%
+  \hspace{4.5pt}{\bfseries\color{ForestDark}#2：}%
+}
+
+\newtcolorbox{swreadbox}[1][]{%
+  enhanced,colback=GoldSoft,colframe=GoldLine,boxrule=0.5pt,
+  borderline west={3pt}{0pt}{GoldMain},sharp corners,
+  left=6.5pt,right=6pt,top=4pt,bottom=4pt,before skip=0pt,after skip=0pt,
+  fontupper=\fontsize{7.75pt}{10.9pt}\selectfont\color{Charcoal}\setlength{\parskip}{1.6pt}\sloppy,
+  #1
+}
+\newtcolorbox{swnotebox}[1][]{%
+  enhanced,colback=CellBg,colframe=GridGray,boxrule=0.45pt,
+  borderline north={1.8pt}{0pt}{ForestDark},sharp corners,
+  left=6pt,right=5.5pt,top=4.5pt,bottom=4.5pt,before skip=0pt,after skip=0pt,
+  fontupper=\fontsize{7.65pt}{10.8pt}\selectfont\color{Charcoal}\setlength{\parskip}{2.1pt}\sloppy,
+  #1
+}
+\newcommand{\swterm}[3]{%
+  \par\noindent\swtag{ForestMid}{white}{术语}\hspace{3.5pt}{\bfseries\color{ForestDark}#1}：#2{\bfseries\color{ForestMid}【为何用】}#3%
+}
+\newcommand{\swbound}[2]{%
+  \par\noindent\swtag{NavyIndigo}{white}{界值}\hspace{3.5pt}{\bfseries\color{NavyIndigo}#1}：#2%
+}
+\newcommand{\swask}[2]{%
+  \par\noindent\swtag{CrimsonAcc}{white}{易问}\hspace{3.5pt}{\bfseries\color{CrimsonAcc}#1}\par\vspace{0.8pt}%
+  \noindent{\bfseries\color{Charcoal}答：}#2%
+}
+
+\begin{document}
+
+% ==================== Page 01: 森林墨绿决策题头 + 主线 + 导航表 + 时间轴第一幕 ====================
+\renewcommand{\curact}{1}
+\begin{tcolorbox}[
+  enhanced,colback=ForestDark,colframe=ForestDark,boxrule=0pt,sharp corners,
+  borderline south={2.8pt}{0pt}{GoldMain},
+  left=11pt,right=11pt,top=8pt,bottom=8pt,before skip=0pt,after skip=5pt
+]
+  \begin{minipage}[c]{13.4cm}
+    {\ttfamily\bfseries\fontsize{7.4pt}{9pt}\selectfont\color{GoldLine}EXECUTIVE PRESENTATION BRIEFING \textbar\ SWISS TIMELINE RAIL}\par\vspace{2.5pt}
+    {\bfseries\fontsize{13.8pt}{16.8pt}\selectfont\color{white}<汇报完整主标题>}\par\vspace{2.5pt}
+    {\fontsize{7.9pt}{10pt}\selectfont\color{ForestLine}<汇报人 / 团队> \textbar\ <汇报场景> \textbar\ 配套报告 <M> 页（正文印码说明）}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{4.1cm}
+    \raggedleft
+    \swtag{GoldMain}{white}{一图一精讲锁页}\par\vspace{2.5pt}
+    {\ttfamily\fontsize{7.2pt}{9.5pt}\selectfont\color{white}图 $k$ = 讲稿第 $k+1$ 页}\\
+    {\fontsize{7.1pt}{9.5pt}\selectfont\color{ForestLine}读图 · 术语 · 界值 · 易问}
+  \end{minipage}
+\end{tcolorbox}
+
+\noindent
+\begin{minipage}[t]{10.20cm}\vspace{0pt}
+  \begin{tcolorbox}[
+    enhanced,colback=ForestSoft,colframe=ForestLine,boxrule=0.5pt,
+    borderline west={3pt}{0pt}{ForestDark},sharp corners,
+    left=7pt,right=6pt,top=5.5pt,bottom=5.5pt,before skip=0pt,after skip=0pt,
+    fontupper=\fontsize{8.85pt}{13.0pt}\selectfont\color{Charcoal}\sloppy
+  ]
+    \swtag{ForestDark}{white}{核心主线}\hspace{4pt}<用 2–3 句点明核心\key{决策矛盾}、统一方法主线与\num{关键定量收益}。>
+  \end{tcolorbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{8.05cm}\vspace{0pt}
+  \begin{swnotebox}
+    \swterm{<核心方法术语>}{<简明定义>。}{<为何选它作为主线及不用后果>。}
+    \swask{一句话讲清核心创新？}{<1–2 句凝练直答>。}
+  \end{swnotebox}
+\end{minipage}
+\par\vspace{6pt}
+
+{\fontsize{7.75pt}{10.5pt}\selectfont\renewcommand{\arraystretch}{1.22}
+\rowcolors{2}{white}{CellBg}
+\begin{tabularx}{\linewidth}{@{}c l c c l X@{}}
+  \rowcolor{ForestDark}
+  \textcolor{white}{\textbf{幕次}} & \textcolor{white}{\textbf{汇报模块}} & \textcolor{white}{\textbf{时长}} & \textcolor{white}{\textbf{讲稿页}} & \textcolor{white}{\textbf{报告页与图表}} & \textcolor{white}{\textbf{本幕决策落点}} \\
+  01 & 主线、数据与核心公式 & 1'00'' & P.01 & PDF P.02–04（表 1） & <样本口径、核心假设与主方程> \\
+  02 & <核心模块一> & 2'30'' & P.02–.. & PDF P.xx–xx（图 1–..） & <关键发现、界值与机理> \\
+  05 & 收束、速讲与仪表盘 & 0'40'' & P.末 & 限时备忘 & <核心结论、7 组速讲与 $2\times 2$ 仪表盘> \\
+\end{tabularx}}\par\vspace{6.5pt}
+
+\noindent\begin{minipage}{\linewidth}
+  \swact{ACT 01}{研究背景、数据概况与核心公式}{1'00''}{PDF P.02–04（表 1）}
+  {\fontsize{7.65pt}{10.2pt}\selectfont\renewcommand{\arraystretch}{1.18}
+  \rowcolors{2}{white}{CellBg}
+  \begin{tabularx}{\linewidth}{@{}l c c X@{}}
+    \rowcolor{ForestSoft}
+    \textbf{\color{ForestDark}数据集 / 子模块} & \textbf{\color{ForestDark}样本规模} & \textbf{\color{ForestDark}关键维度} & \textbf{\color{ForestDark}建模定位与数据清洗口径} \\
+    <主样本集> & <N1> & <D1> & <清洗规则、去重或时间截断口径> \\
+    <评估验证集> & <N2> & <D2> & <分组验真或样本外评估口径> \\
+  \end{tabularx}}\par\vspace{5.5pt}
+
+  \noindent
+  \begin{minipage}[t]{10.20cm}\vspace{0pt}
+    \begin{railpanel}
+      \railstep{1}{问题红线与数据审计}<用精炼直给口播交代研究对象、\num{样本规模}与\key{清洗口径}。>
+      \railstep{2}{统一数学框架}<给出核心模型方程并解释核心假设：>
+      \[ y_i = f(x_i; \theta) + \varepsilon_i. \]
+    \end{railpanel}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{8.05cm}\vspace{0pt}
+    \begin{swnotebox}
+      \swterm{<基础术语>}{<简明定义>。}{<为何此处必须使用及不用后果>。}
+      \swbound{<划分与预处理界值>}{<精确数值、划分比例与设定依据>。}
+      \swask{<数据预处理高频追问？>}{<1–2 句直击机理回答>。}
+    \end{swnotebox}
+  \end{minipage}
+\end{minipage}
+
+\newpage
+% ==================== Page k+1: 标准单图精讲页（切换进度条 \curact） ====================
+\renewcommand{\curact}{2}
+\noindent\begin{minipage}{\linewidth}
+  \swact{ACT 02}{<幕主题名称>}{2'30''}{PDF P.xx–xx（图 1–.., 表 x）}
+  \noindent\swtag{ForestDark}{white}{2.1}\hspace{4pt}{\bfseries\fontsize{8.8pt}{11pt}\selectfont\color{Charcoal}<小节标题>}%
+  \hfill{\fontsize{7.7pt}{10pt}\selectfont\color{SlateGray}对应报告 PDF P.xx（图 1）｜正文第 y 页}\par\vspace{3pt}
+
+  \begin{tcolorbox}[
+    enhanced,colback=white,colframe=GridGray,boxrule=0.5pt,
+    borderline west={2.5pt}{0pt}{ForestDark},sharp corners,
+    left=4pt,right=4pt,top=3pt,bottom=3pt,before skip=0pt,after skip=4pt
+  ]
+    \begin{center}
+      \includegraphics[width=17.6cm,height=8.4cm,keepaspectratio]{fig01_example.pdf}\par\vspace{1.5pt}%
+      {\fontsize{7.65pt}{9.5pt}\selectfont\color{SlateGray}{\bfseries\color{ForestDark}图 1}\quad <简明图题>}%
+    \end{center}
+  \end{tcolorbox}
+
+  {\fontsize{7.5pt}{9.7pt}\selectfont\renewcommand{\arraystretch}{1.15}
+  \rowcolors{2}{white}{CellBg}
+  \begin{tabularx}{\linewidth}{@{}c l c c X@{}}
+    \rowcolor{ForestDark}
+    \textcolor{white}{\textbf{方案 / 分组}} & \textcolor{white}{\textbf{关键区间 / 配置}} & \textcolor{white}{\textbf{指标 A}} & \textcolor{white}{\textbf{指标 B}} & \textcolor{white}{\textbf{核心执行要点}} \\
+    <组别 1> & <条件 1> & <数值 1> & <数值 2> & <精炼说明> \\
+    <组别 2> & <条件 2> & <数值 3> & <数值 4> & <精炼说明> \\
+  \end{tabularx}}\par\vspace{5pt}
+
+  \noindent
+  \begin{minipage}[t]{10.20cm}\vspace{0pt}
+    \begin{railpanel}
+      \railstep{1}{<结论抓手 1>}<口播说明，含 \num{核心数字} 与 \key{关键机理}，按目检核准子图方位词。>
+      \railstep{2}{<结论抓手 2>}<口播说明，承接对照表数据解释优劣或拐点成因。>
+      \railstep{3}{<边界与风险提示>}<简短点出高危尾部、局限或稳健性验证结果。>
+    \end{railpanel}
+    \begin{swreadbox}
+      \swtag{GoldMain}{white}{读图}\hspace{3.5pt}{\bfseries\color{GoldMain}变化趋势：}<整图曲线/热图/散点的单调性、拐点或相变走势。>\par
+      {\bfseries\color{GoldMain}最值·特值：}<全局最值、最优超参点、置信区间或基准落差。>\par
+      {\bfseries\color{GoldMain}反常·机理：}<尖峰、倒挂、尾部拉宽或双指标背离的统计/物理机理。>
+    \end{swreadbox}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{8.05cm}\vspace{0pt}
+    \begin{swnotebox}
+      \swterm{<专业术语 1>}{<概念定义>。}{<为何此处使用及不用后果>。}
+      \swterm{<专业术语 2>}{<概念定义>。}{<为何此处使用及不用后果>。}
+      \swbound{<临界值与超参边界>}{<精确数值、公式推导或实验设定依据>。}
+      \swask{<评委或导师最容易追问的深层问题？>}{<1–2 句直击机理回答>。}
+    \end{swnotebox}
+  \end{minipage}
+\end{minipage}
+
+\newpage
+% ==================== Final Page: 总结收束 + 5分钟路线 + 2x2 决策速查仪表盘 ====================
+\renewcommand{\curact}{5}
+\noindent\begin{minipage}{\linewidth}
+  \swact{FINALE}{核心结论收束、5 分钟限时速讲路线与 $2\times 2$ 速查仪表盘}{0'40''}{PDF P.xx + 限时备忘}
+  \noindent
+  \begin{minipage}[t]{10.20cm}\vspace{0pt}
+    \begin{railpanel}
+      \railstep{1}{<核心结论一>}<精炼数据与方法贡献。>
+      \railstep{2}{<核心结论二>}<精炼关键突破与定量增益。>
+      \railstep{3}{<核心结论三>}<精炼稳健性验证或落地边界。>
+    \end{railpanel}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{8.05cm}\vspace{0pt}
+    \begin{swnotebox}
+      \swask{10 秒收尾升华怎么讲？}{<高屋建瓴的一句话收尾升华>。}
+      \vspace{3pt}
+      \swask{主要局限与下一步改进？}{<诚实直面局限并给出 1–2 项具体可落地改进>。}
+    \end{swnotebox}
+  \end{minipage}
+\end{minipage}
+\par\vspace{7pt}
+
+\noindent\swtag{ForestDark}{white}{5 MIN ROUTE}\hspace{4pt}{\bfseries\fontsize{8.6pt}{10.5pt}\selectfont\color{Charcoal}5 分钟限时速讲步进路线（压缩至 5–7 组核心图表）}%
+\hfill{\fontsize{7.6pt}{9.5pt}\selectfont\color{SlateGray}评审超时应急版}\par\vspace{3.5pt}
+
+{\fontsize{7.85pt}{11.0pt}\selectfont\renewcommand{\arraystretch}{1.24}
+\rowcolors{2}{white}{CellBg}
+\begin{tabularx}{\linewidth}{@{}c l l X@{}}
+  \rowcolor{ForestDark}
+  \textcolor{white}{\textbf{步}} & \textcolor{white}{\textbf{报告 PDF 页}} & \textcolor{white}{\textbf{展示图表}} & \textcolor{white}{\textbf{35–40 秒浓缩口播核心抓手}} \\
+  01 & P.02, P.05 & 表 1 + 图 1 & <35 秒浓缩要点> \\
+  02 & P.xx & 图 2 + 表 2 & <35 秒浓缩要点> \\
+\end{tabularx}}\par\vspace{8pt}
+
+\noindent\swtag{GoldMain}{white}{30 SEC DASHBOARD}\hspace{4pt}{\bfseries\fontsize{8.6pt}{10.5pt}\selectfont\color{Charcoal}上台前 30 秒核心数字与全临界界值 $2\times 2$ 速查仪表盘}\par\vspace{4pt}
+
+\noindent
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+  \begin{tcolorbox}[enhanced,colback=ForestSoft,colframe=ForestLine,boxrule=0.5pt,borderline north={2pt}{0pt}{ForestDark},sharp corners,left=6.5pt,right=6pt,top=5pt,bottom=5pt,before skip=0pt,after skip=4.5pt,fontupper=\fontsize{7.8pt}{11.3pt}\selectfont\color{Charcoal}]
+    {\bfseries\color{ForestDark}01｜全局样本与预处理界值}\par\vspace{1.2pt}
+    <样本规模、特征数、预处理切点与误差区间汇总。>
+  \end{tcolorbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+  \begin{tcolorbox}[enhanced,colback=CellBg,colframe=GridGray,boxrule=0.5pt,borderline north={2pt}{0pt}{NavyIndigo},sharp corners,left=6.5pt,right=6pt,top=5pt,bottom=5pt,before skip=0pt,after skip=4.5pt,fontupper=\fontsize{7.8pt}{11.3pt}\selectfont\color{Charcoal}]
+    {\bfseries\color{NavyIndigo}02｜主模型核心参数与显著性}\par\vspace{1.2pt}
+    <最优模型选型指标、核心系数与检验 p 值汇总。>
+  \end{tcolorbox}
+\end{minipage}
+\par
+\noindent
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+  \begin{tcolorbox}[enhanced,colback=GoldSoft,colframe=GoldLine,boxrule=0.5pt,borderline north={2pt}{0pt}{GoldMain},sharp corners,left=6.5pt,right=6pt,top=5pt,bottom=5pt,before skip=0pt,after skip=0pt,fontupper=\fontsize{7.8pt}{11.3pt}\selectfont\color{Charcoal}]
+    {\bfseries\color{GoldMain}03｜关键切点、超参边界与稳健性}\par\vspace{1.2pt}
+    <全部分箱切点、优化约束、置信区间与敏感性测试结果。>
+  \end{tcolorbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+  \begin{tcolorbox}[enhanced,colback=CrimsonBg,colframe=CrimsonAcc!35!white,boxrule=0.5pt,borderline north={2pt}{0pt}{CrimsonAcc},sharp corners,left=6.5pt,right=6pt,top=5pt,bottom=5pt,before skip=0pt,after skip=0pt,fontupper=\fontsize{7.8pt}{11.3pt}\selectfont\color{Charcoal}]
+    {\bfseries\color{CrimsonAcc}04｜最终评测指标与风控/决策阈值}\par\vspace{1.2pt}
+    <样本外核心性能指标、决策阈值与局限应对速记。>
+  \end{tcolorbox}
+\end{minipage}
+
+\end{document}

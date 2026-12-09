@@ -1,0 +1,287 @@
+% !TEX program = xelatex
+% ==============================================================================
+% 主题 2：学术顶刊典藏宋黑衬线风（theme = editorial）
+% 特点：经济学人勃艮第红粗顶线 + 开放式无外框杂志双栏（中缝细竖线）+ 双节分裂胶囊 + 暖沙读图带
+% 字体：SimSun 正文（零伪粗体）+ 静态思源黑体 Bold 标题/粗体 + 楷体追问 + Palatino 衬线西文
+% ==============================================================================
+\documentclass[10pt,a4paper,UTF8]{ctexart}
+
+\usepackage[a4paper,left=1.28cm,right=1.28cm,top=1.35cm,bottom=1.32cm,headheight=14pt,headsep=6pt,footskip=16pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{fontspec}
+\IfFontExistsTF{Palatino Linotype}{\setmainfont{Palatino Linotype}}{\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{}}
+\IfFontExistsTF{Segoe UI}{\setsansfont{Segoe UI}}{\IfFontExistsTF{Arial}{\setsansfont{Arial}}{}}
+\IfFontExistsTF{Consolas}{\setmonofont[Scale=0.84]{Consolas}}{}
+\IfFileExists{./fonts/NotoSansSC-Bold.otf}{%
+  \setCJKmainfont[BoldFont=NotoSansSC-Bold.otf,BoldFeatures={Path=./fonts/},ItalicFont=STKaiti]{SimSun}%
+  \setCJKsansfont[Path=./fonts/,BoldFont=NotoSansSC-Bold.otf]{NotoSansSC-Medium.otf}%
+  \newCJKfontfamily\cjkbold[Path=./fonts/]{NotoSansSC-Bold.otf}%
+}{%
+  \setCJKmainfont[BoldFont=SimHei,ItalicFont=KaiTi]{SimSun}%
+  \setCJKsansfont{SimHei}%
+  \newCJKfontfamily\cjkbold{SimHei}%
+}
+\IfFontExistsTF{STKaiti}{\newCJKfontfamily\cjkkai{STKaiti}}{\newCJKfontfamily\cjkkai{KaiTi}}
+\xeCJKsetcharclass{"2460}{"2473}{1}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% TODO: 替换为实际矢量图目录（使用正斜杠且以斜杠结尾）
+\graphicspath{{./figures/}}
+
+\definecolor{Burgundy}{HTML}{991B1B}
+\definecolor{InkDark}{HTML}{1C1917}
+\definecolor{InkBody}{HTML}{292524}
+\definecolor{WarmMuted}{HTML}{78716C}
+\definecolor{WarmRule}{HTML}{D6D3D1}
+\definecolor{WarmTint}{HTML}{FAF7F2}
+\definecolor{DeepNavy}{HTML}{1E3A5F}
+\definecolor{OxfordTeal}{HTML}{115E59}
+\definecolor{OxfordIndigo}{HTML}{3730A3}
+\definecolor{OchreAmber}{HTML}{9A5812}
+
+\linespread{1.26}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.2pt}
+\clubpenalty=10000
+\widowpenalty=10000
+
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{3pt}%
+  \setlength{\belowdisplayskip}{3pt}%
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{7.8pt}{10pt}\selectfont\color{WarmMuted}{\sffamily\bfseries\color{Burgundy}EDITORIAL}\quad <汇报简短标题>（图 $k$ = 第 $k+1$ 页）}
+\fancyhead[R]{\fontsize{7.8pt}{10pt}\selectfont\color{WarmMuted}\textit{<汇报人 / 汇报场景>}}
+\fancyfoot[C]{\fontsize{8.0pt}{10pt}\selectfont\color{WarmMuted}\rule[2.4pt]{10pt}{0.45pt}\hspace{5pt}\thepage\hspace{5pt}\rule[2.4pt]{10pt}{0.45pt}}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{WarmRule}\leaders\hrule height \headrulewidth\hfill}}
+
+% --- 学术顶刊双线章节眉 ---
+\newcommand{\edact}[4]{%
+  \par\noindent
+  \tikz[baseline=(c.base)]\node[fill=Burgundy,text=white,inner xsep=5.5pt,inner ysep=2.2pt,font=\sffamily\bfseries\fontsize{7.4pt}{7.4pt}\selectfont](c){#1};%
+  \hspace{6pt}{\cjkbold\fontsize{10.2pt}{12pt}\selectfont\color{InkDark}#2}%
+  \hfill{\fontsize{7.9pt}{10pt}\selectfont\color{WarmMuted}#3\ \textbar\ 对应报告 #4}%
+  \par\vspace{2.4pt}%
+  {\color{InkDark}\hrule height 1.0pt}\vspace{1.2pt}{\color{WarmRule}\hrule height 0.4pt}%
+  \par\vspace{4.5pt}%
+}
+
+% --- 双节分裂式徽标与细虚线分隔 ---
+\newcommand{\splittag}[3]{%
+  \tikz[baseline=(a.base)]{%
+    \node[fill=#1,text=white,inner xsep=3.8pt,inner ysep=1.2pt,rounded corners=1.2pt,font=\sffamily\bfseries\fontsize{6.6pt}{6.6pt}\selectfont](a){#2};%
+    \node[anchor=west,draw=#1!60!white,fill=white,line width=0.45pt,text=#1,inner xsep=4pt,inner ysep=0.9pt,rounded corners=1.2pt,font=\cjkbold\fontsize{6.9pt}{6.9pt}\selectfont] at ([xshift=1.5pt]a.east){#3};%
+  }%
+}
+\newcommand{\minitag}[2]{%
+  \tikz[baseline=(t.base)]\node[fill=#1,text=white,rounded corners=1.2pt,inner xsep=3.2pt,inner ysep=1.0pt,font=\sffamily\bfseries\fontsize{6.4pt}{6.4pt}\selectfont](t){#2};%
+}
+\newcommand{\dotdiv}{\par\vspace{2.2pt}\noindent\tikz\draw[WarmRule,densely dotted,line width=0.6pt](0,0)--(\linewidth-1pt,0);\par\vspace{2.2pt}}
+
+% --- 开放式杂志双栏（无外框，中缝 0.55pt 细竖线） ---
+\newtcolorbox{edspread}[1][]{%
+  enhanced,blanker,sidebyside,sidebyside align=top,sidebyside gap=6.2mm,lefthand width=9.85cm,
+  overlay={\draw[WarmRule,line width=0.55pt] (segmentation.north) -- (segmentation.south);},
+  before skip=3pt,after skip=3pt,
+  fontupper=\fontsize{9.15pt}{13.3pt}\selectfont\color{InkBody}\setlength{\parindent}{0pt}\setlength{\parskip}{2.6pt}\sloppy,
+  fontlower=\fontsize{7.8pt}{11.0pt}\selectfont\color{InkBody}\setlength{\parindent}{0pt}\setlength{\parskip}{1.6pt}\sloppy,
+  #1
+}
+
+\newcommand{\edread}[3]{%
+  \begin{tcolorbox}[
+    enhanced,colback=WarmTint,colframe=OchreAmber,
+    boxrule=0pt,toprule=0.8pt,bottomrule=0.8pt,sharp corners,
+    left=6pt,right=6pt,top=4.2pt,bottom=4.2pt,before skip=4pt,after skip=0pt,
+    fontupper=\fontsize{7.9pt}{11.2pt}\selectfont\color{InkBody}\setlength{\parskip}{1.8pt}\sloppy
+  ]
+    \minitag{OchreAmber}{读图}\hspace{3.5pt}{\cjkbold\color{OchreAmber}变化趋势：}#1\par
+    {\cjkbold\color{OchreAmber}最值·特值：}#2\par
+    {\cjkbold\color{OchreAmber}反常·机理：}#3
+  \end{tcolorbox}%
+}
+\newcommand{\edterm}[3]{%
+  \par\noindent\splittag{OxfordTeal}{术语}{#1}\par\vspace{1.2pt}%
+  \noindent #2{\cjkbold\color{OxfordTeal}【为何用】}#3%
+}
+\newcommand{\edbound}[2]{%
+  \par\noindent\splittag{OxfordIndigo}{界值}{#1}\par\vspace{1.2pt}%
+  \noindent #2%
+}
+\newcommand{\edask}[2]{%
+  \par\noindent\minitag{Burgundy}{易问}\hspace{3.5pt}{\cjkkai\fontsize{8.15pt}{11pt}\selectfont\color{Burgundy}#1}\par\vspace{1pt}%
+  \noindent{\cjkbold\color{DeepNavy}答：}#2%
+}
+
+\newcommand{\num}[1]{{\cjkbold\color{DeepNavy}#1}}
+\newcommand{\key}[1]{{\cjkbold\color{Burgundy}#1}}
+\newcommand{\ep}[1]{\par\noindent{\color{Burgundy}\rule[1.6pt]{3.8pt}{3.8pt}}\hspace{4pt}{\cjkbold\color{InkDark}#1：}}
+
+\begin{document}
+
+% ==================== Page 01: 顶刊红顶线报头 + 开放主线双栏 + 幕次表 + 第一幕 ====================
+{\color{Burgundy}\hrule height 3.0pt}\vspace{1.5pt}{\color{DeepNavy}\hrule height 0.6pt}\par\vspace{6pt}
+\noindent
+\begin{minipage}[t]{12.8cm}\vspace{0pt}
+  {\sffamily\bfseries\fontsize{7.4pt}{9pt}\selectfont\color{Burgundy}ACADEMIC PRESENTATION SCRIPT \textbar\ EDITORIAL EDITION}\par\vspace{2pt}
+  {\cjkbold\fontsize{15.2pt}{18.5pt}\selectfont\color{InkDark}<汇报完整主标题>}\par\vspace{3pt}
+  {\fontsize{8.2pt}{10.5pt}\selectfont\color{WarmMuted}康奈尔开放式杂志双栏讲稿 \textbar\ 严格一图一精讲（图 $k$ 恒在讲稿第 $k+1$ 页）}
+\end{minipage}\hfill
+\begin{minipage}[t]{5.1cm}\vspace{0pt}
+  \begin{tcolorbox}[
+    enhanced,colback=WarmTint,colframe=WarmRule,boxrule=0pt,
+    borderline west={1.5pt}{0pt}{Burgundy},sharp corners,
+    left=6pt,right=5pt,top=4pt,bottom=4pt,before skip=0pt,after skip=0pt,
+    fontupper=\fontsize{7.55pt}{10.8pt}\selectfont\color{InkBody}
+  ]
+    {\cjkbold 汇报主体：}<汇报人 / 团队>\\
+    {\cjkbold 答辩场景：}<汇报场景>\\
+    {\cjkbold 配套报告：}<M> 页（印码说明）\\
+    {\cjkbold 四徽标法：}读图 · 术语 · 界值 · 易问
+  \end{tcolorbox}
+\end{minipage}
+\par\vspace{4.5pt}{\color{WarmRule}\hrule height 0.5pt}\par\vspace{3pt}
+
+\begin{edspread}
+  {\cjkbold\color{Burgundy}【全场主线】} <用 2–3 句凝练概括全文核心科学问题、\key{统一方法主线}与\num{核心定量结论}，串联理论建模与实证验证。>
+\tcblower
+  \edterm{<核心方法术语>}{<简明定义>。}{<说明为何选它作为全文统一方法主轴及省略后果>。}
+  \dotdiv
+  \edask{一句话概括全篇核心方法论创新？}{<1–2 句直击机理与验证严谨性的凝练回答>。}
+\end{edspread}
+
+{\fontsize{7.8pt}{10.4pt}\selectfont\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}c l c c l X@{}}
+  \toprule[0.9pt]
+  \rowcolor{WarmTint}
+  \textbf{幕次} & \textbf{汇报主题} & \textbf{时长} & \textbf{讲稿页} & \textbf{报告物理页与图表} & \textbf{本幕核心落点} \\
+  \midrule[0.5pt]
+  第一幕 & 主线、数据与核心公式 & 1'00'' & P.01 & PDF P.02–04（表 1） & <样本口径、核心假设与主方程> \\
+  第二幕 & <核心模块一> & 2'30'' & P.02–.. & PDF P.xx–xx（图 1–..） & <关键发现、界值与机理> \\
+  终幕 & 总结、5 分钟与 30 秒卡 & 0'40'' & P.末 & 限时备忘 & <结论收束与全界值速查> \\
+  \bottomrule[0.9pt]
+\end{tabularx}}\par\vspace{6pt}
+
+\noindent\begin{minipage}{\linewidth}
+  \edact{ACT 01}{研究背景、数据概况与核心公式}{约 1'00''}{PDF P.02–04（表 1）}
+  {\fontsize{7.7pt}{10.2pt}\selectfont\renewcommand{\arraystretch}{1.14}
+  \begin{tabularx}{\linewidth}{@{}l c c X@{}}
+    \toprule[0.8pt]
+    \rowcolor{WarmTint}
+    \textbf{数据集 / 子模块} & \textbf{样本规模} & \textbf{关键维度} & \textbf{建模定位与清洗口径} \\
+    \midrule[0.45pt]
+    <主样本集> & <N1> & <D1> & <清洗规则、去重或时间截断口径> \\
+    <评估验证集> & <N2> & <D2> & <分组验真或样本外评估口径> \\
+    \bottomrule[0.8pt]
+  \end{tabularx}}\par\vspace{3pt}
+
+  \begin{edspread}
+    \ep{问题背景与数据审计}<直给核心矛盾、\num{样本规模}与\key{关键清洗口径}。>
+    \ep{统一数学框架}<给出核心模型公式并用一句话阐明参数意义：>
+    \[ y_i = f(x_i; \theta) + \varepsilon_i. \]
+  \tcblower
+    \edterm{<基础术语>}{<简明定义>。}{<说明为何此处必须使用及不用会产生何种失真>。}
+    \dotdiv
+    \edbound{<划分与预处理界值>}{<精确数值、划分比例与设定依据>。}
+    \dotdiv
+    \edask{<数据预处理高频追问？>}{<1–2 句直击机理回答>。}
+  \end{edspread}
+\end{minipage}
+
+\newpage
+% ==================== Page k+1: 标准单图精讲页（图 k 恒在第 k+1 页） ====================
+\noindent\begin{minipage}{\linewidth}
+  \edact{ACT 02}{<幕主题名称>}{约 2'30''}{PDF P.xx–xx（图 1–.., 表 x）}
+  \noindent{\cjkbold\fontsize{8.8pt}{11pt}\selectfont\color{DeepNavy}2.1\quad <小节标题>}%
+  \hfill{\fontsize{7.8pt}{10pt}\selectfont\color{WarmMuted}对应报告 PDF P.xx（图 1）｜正文第 y 页}\par\vspace{3pt}
+
+  \begin{center}
+    \vspace{-2pt}%
+    \includegraphics[width=17.6cm,height=8.4cm,keepaspectratio]{fig01_example.pdf}\par\vspace{2pt}%
+    {\fontsize{7.9pt}{10pt}\selectfont\color{WarmMuted}{\cjkbold\color{InkDark}图 1}\quad <简明图题>}%
+    \vspace{-2pt}%
+  \end{center}
+
+  {\fontsize{7.65pt}{10.0pt}\selectfont\renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\linewidth}{@{}c l c c X@{}}
+    \toprule[0.8pt]
+    \rowcolor{WarmTint}
+    \textbf{方案 / 分组} & \textbf{关键区间 / 配置} & \textbf{指标 A} & \textbf{指标 B} & \textbf{核心执行提示} \\
+    \midrule[0.45pt]
+    <组别 1> & <条件 1> & <数值 1> & <数值 2> & <精炼说明> \\
+    <组别 2> & <条件 2> & <数值 3> & <数值 4> & <精炼说明> \\
+    \bottomrule[0.8pt]
+  \end{tabularx}}\par\vspace{3pt}
+
+  \begin{edspread}
+    \ep{<结论抓手 1>}<口播说明，含 \num{核心数字} 与 \key{关键机理}，按目检核准子图方位词。>
+    \ep{<结论抓手 2>}<口播说明，承接对照表数据解释优劣或拐点成因。>
+    \ep{<边界与风险提示>}<简短点出高危尾部、局限或稳健性验证结果。>
+    \edread{<整图曲线/热图/散点整体变化趋势。>}{<全局最值、拐点、置信区间或基准落差。>}{<尖峰、倒挂、尾部拉宽或双指标背离的统计/物理机理。>}
+  \tcblower
+    \edterm{<专业术语 1>}{<概念定义>。}{<为何此处使用及不用会出现什么问题>。}
+    \dotdiv
+    \edterm{<专业术语 2>}{<概念定义>。}{<为何此处使用及不用会出现什么问题>。}
+    \dotdiv
+    \edbound{<临界值与超参边界>}{<精确数值、公式推导或实验设定依据>。}
+    \dotdiv
+    \edask{<评委或导师最容易追问的深层问题？>}{<1–2 句直击机理回答>。}
+  \end{edspread}
+\end{minipage}
+
+\newpage
+% ==================== Final Page: 总结收束 + 5分钟速讲表 + 暖沙典藏速查卡 ====================
+\noindent\begin{minipage}{\linewidth}
+  \edact{FINALE}{核心结论收束、5 分钟限时速讲路线与 30 秒速查卡}{约 0'40''}{PDF P.xx + 限时备忘}
+  \begin{edspread}
+    {\cjkbold\color{Burgundy}核心结论收束：}\par\vspace{1.5pt}
+    \ep{① <论点一>}<精炼数据与方法贡献。>
+    \ep{② <论点二>}<精炼关键突破与定量增益。>
+    \ep{③ <论点三>}<精炼稳健性验证或落地边界。>
+  \tcblower
+    \edask{10 秒收尾升华怎么讲？}{<高屋建瓴的一句话收尾升华>。}
+    \dotdiv
+    \edask{模型主要局限与下一步改进方向？}{<诚实直面局限并给出具体可落地的 1–2 项改进方向>。}
+  \end{edspread}
+\end{minipage}
+
+\vspace{5pt}
+\noindent{\cjkbold\fontsize{8.8pt}{11pt}\selectfont\color{DeepNavy}附表｜5 分钟限时答辩速讲路线（压缩至 5–7 组核心图表）}%
+\hfill{\fontsize{7.8pt}{10pt}\selectfont\color{WarmMuted}评审超时应急版}\par\vspace{3pt}
+
+{\fontsize{7.95pt}{11.0pt}\selectfont\renewcommand{\arraystretch}{1.20}
+\begin{tabularx}{\linewidth}{@{}c l l X@{}}
+  \toprule[0.9pt]
+  \rowcolor{WarmTint}
+  \textbf{序} & \textbf{报告 PDF 页} & \textbf{展示图表} & \textbf{35–40 秒浓缩口播要点} \\
+  \midrule[0.5pt]
+  1 & P.02, P.05 & 表 1 + 图 1 & <35 秒浓缩要点> \\
+  2 & P.xx & 图 2 + 表 2 & <35 秒浓缩要点> \\
+  \bottomrule[0.9pt]
+\end{tabularx}}
+
+\vspace{7pt}
+\begin{tcolorbox}[
+  enhanced,colback=WarmTint,colframe=Burgundy,boxrule=0pt,
+  toprule=1.4pt,bottomrule=1.0pt,sharp corners,
+  left=9pt,right=9pt,top=6pt,bottom=6pt
+]
+  {\cjkbold\fontsize{8.9pt}{11pt}\selectfont\color{Burgundy}上台前 30 秒核心数字与全部临界界值典藏速查卡}\par\vspace{3pt}
+  {\fontsize{8.05pt}{11.8pt}\selectfont\color{InkBody}
+    {\cjkbold\color{DeepNavy}一、全局数据与预处理界值：}<样本规模、特征数、清洗/划分切点与误差区间汇总。>\par\vspace{2pt}
+    {\cjkbold\color{DeepNavy}二、核心模型与关键切点：}<最优模型选型指标、核心参数、分箱切点与超参边界汇总。>\par\vspace{2pt}
+    {\cjkbold\color{DeepNavy}三、最终评测与决策阈值：}<样本外核心指标、风控/决策阈值与敏感性测试结果汇总。>
+  }
+\end{tcolorbox}
+
+\end{document}
